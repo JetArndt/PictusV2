@@ -9,19 +9,19 @@ VS_VERSION_INFO VERSIONINFO
 		FILEFLAGS	VS_FF_DEBUG
 	#endif
 	FILEOS			VOS_NT_WINDOWS32
-	FILETYPE		VFT_APP
+	FILETYPE		VFT_DLL
 	BEGIN
-		BLOCK "std::wstringFileInfo"
+		BLOCK "StringFileInfo"
 		BEGIN
 			BLOCK "041d04b0"
 			BEGIN
-				VALUE "FileDescription", "Pictus"
+				VALUE "FileDescription", "Pictus V2 Thumbnail Provider"
 				VALUE "FileVersion", STR_RC_FILE_VERSION
 				VALUE "CompanyName", "poppeman.se"
-				VALUE "InternalName", "Pictus"
+				VALUE "InternalName", "PictThumbs"
 				VALUE "LegalCopyright", "Copyright Pontus Mårdnäs."
-				VALUE "OriginalFilename", "Pictus.exe"
-				VALUE "ProductName", "Pictus"
+				VALUE "OriginalFilename", "PictThumbs.dll"
+				VALUE "ProductName", "Pictus V2"
 				VALUE "ProductVersion", STR_RC_FILE_VERSION
 			END
 		END

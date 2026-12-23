@@ -6,8 +6,6 @@
 #include "orz/logger.h"
 #include <new>
 #include <ShlObj.h>
-#include <boost/locale.hpp>
-#include <boost/filesystem.hpp>
 
 extern HRESULT CPictusThumbnailProvider_CreateInstance(REFIID riid, void **ppv);
 
@@ -30,10 +28,6 @@ STDAPI_(BOOL) DllMain(_In_ HINSTANCE hInstance, _In_ DWORD dwReason, _In_opt_ vo
 	{
 		g_hInst = hInstance;
 		DisableThreadLibraryCalls(hInstance);
-
-		// Make sure that boost (and boost.filesystem) uses UTF-8 on Windows whenever possible.
-		std::locale::global(boost::locale::generator().generate(""));
-		boost::filesystem::path::imbue(std::locale());
 	}
 	return TRUE;
 }

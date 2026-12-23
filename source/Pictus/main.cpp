@@ -7,14 +7,14 @@
 #include "orz/logger.h"
 #include "ipc_client.h"
 #include "ipc_server.h"
-#include <boost/filesystem.hpp>
-#include <boost/locale.hpp>
-#include <boost/scoped_array.hpp>
+#include "theme.h"
+#include <memory>
+
 #include <wx/app.h>
 #include <wx/msgdlg.h>
 #include <wx/snglinst.h>
 
-const wchar_t* ClassName = L"PictusMainMutex";
+const wchar_t* ClassName = L"PictusV2MainMutex";
 
 class MyApp:public wxApp
 {
@@ -49,27 +49,24 @@ public:
 	~MyApp() {}
 
 private:
-	App::Viewer* m_viewer = nullptr;
+	std::unique_ptr<App::Viewer> m_viewer;
 	Img::CodecFactoryStore cfs;
 	wxSingleInstanceChecker m_singleMutex;
-	std::shared_ptr<IPC::OpenFileServer> m_server;
+	std::unique_ptr<IPC::OpenFileServer> m_server;
 
 	int start_app(std::string params) {
 		if (params == "--cleanup") {
 			// If the user refused to uninstall the previous version when upgrading, the uninstaller will likely call pictus.exe with --cleanup
-			// as parameter. Let's not throw up a blank Pictus windows in that situation.
+			// as parameter. Let's not throw up a blank Pictus V2 windows in that situation.
 			// This applies when 1.1.4.0 or older was installed.
 			return EXIT_SUCCESS;
 		}
-
-		// Make sure that boost (and boost.filesystem) uses UTF-8 on Windows whenever possible.
-		std::locale::global(boost::locale::generator().generate(""));
-		boost::filesystem::path::imbue(std::locale());
 
 		cfs.AddBuiltinCodecs();
 
 		try {
 			auto cfg = Reg::Load(App::cg_SettingsLocation);
+			Win::ApplyAppTheme(cfg.View.DarkMode);
 
 			// TODO: Control logging by some other mechanism, such as an .ini setting
 			//Log.SetOutput(assure_folder(App::cg_RunLogLocation));
@@ -77,21 +74,15 @@ private:
 			Intl::LanguageTable(c_lang_strings);
 			Intl::CurrentLanguage(cfg.View.Language);
 
-			m_viewer = new App::Viewer(&cfs, cfg);
+			m_viewer = std::make_unique<App::Viewer>(&cfs, cfg);
 			m_viewer->CreateWindow();
 			if (cfg.View.MultipleInstances == false && m_singleMutex.IsAnotherRunning())
 			{
-				auto client = std::make_shared<IPC::OpenFileClient>();
-				auto con = dynamic_cast<IPC::OpenFileConnection*>(client->MakeConnection(L"localhost", ClassName, L"OPENFILE"));
-				if (con != nullptr)
-				{
-					con->SendOpenFile(params);
-					con->Disconnect();
-				}
+				IPC::SendOpenFile(ClassName, params);
 				return EXIT_FAILURE;
 			}
 
-			m_server = std::make_shared<IPC::OpenFileServer>(m_viewer);
+			m_server = std::make_unique<IPC::OpenFileServer>(m_viewer.get());
 			m_server->Create(ClassName);
 
 			// Attempt to display viewer
@@ -107,7 +98,7 @@ private:
 		}
 		catch(std::exception& e) {
 			Log << "Exception caught:\n" << e.what() << "\n";
-			wxMessageBox((L"An error occurred: " + UTF8ToWString(e.what())).c_str(), L"Pictus Error", wxOK);
+			wxMessageBox((L"An error occurred: " + UTF8ToWString(e.what())).c_str(), L"Pictus V2 Error", wxOK);
 			//throw;	// Good for debugging
 		}
 

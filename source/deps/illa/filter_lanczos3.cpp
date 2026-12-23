@@ -1,4 +1,5 @@
 #include "filter_generic.h"
+#include <limits>
 
 namespace Filter {
 	namespace Scale {

@@ -7,12 +7,6 @@
 
 namespace App {
 #include "lang_enum.h"
-	enum ViewerAppMessage {
-		ViewerImageLoadEvent = 1,
-//		ViewerSettingsChanged,
-		ViewerListUpdate,
-	};
-
 	enum class KeyAction {
 		Undefined,
 		NextImage,

@@ -1,0 +1,49 @@
+#ifndef ILLA_FILTER_RUST_H
+#define ILLA_FILTER_RUST_H
+
+#include <cstddef>
+#include <cstdint>
+
+extern "C" {
+	void pictus_brightness_contrast(
+		const uint8_t* source,
+		size_t sourceStride,
+		uint8_t* dest,
+		size_t destStride,
+		int32_t x1,
+		int32_t y1,
+		int32_t x2,
+		int32_t y2,
+		int32_t destX,
+		int32_t destY,
+		int32_t brightness,
+		int32_t contrast);
+
+	void pictus_gamma(
+		const uint8_t* source,
+		size_t sourceStride,
+		uint8_t* dest,
+		size_t destStride,
+		int32_t x1,
+		int32_t y1,
+		int32_t x2,
+		int32_t y2,
+		int32_t destX,
+		int32_t destY,
+		const uint8_t* gammaTable);
+
+	void pictus_solid_color(
+		const uint8_t* source,
+		size_t sourceStride,
+		uint8_t* dest,
+		size_t destStride,
+		int32_t x1,
+		int32_t y1,
+		int32_t x2,
+		int32_t y2,
+		int32_t destX,
+		int32_t destY,
+		uint32_t bgrDword);
+}
+
+#endif

@@ -24,34 +24,42 @@ namespace IO {
 	FileList BoostFolder::CurrentContents() const {
 		auto iter = CreateIterator();
 		FileList files;
+		std::error_code ec;
 
-		for (auto x = iter; x != boost::filesystem::directory_iterator(); x++) {
+		for (auto x = iter; x != std::filesystem::directory_iterator(); x.increment(ec)) {
 			try
 			{
 				FolderEntry toRet;
 
-				if (boost::filesystem::is_directory(*x)) {
+				std::error_code statusError;
+				if (x->is_directory(statusError)) {
 					toRet.Type = TypeFolder;
 				}
-				if (boost::filesystem::is_regular_file(*x)) {
+				if (x->is_regular_file(statusError)) {
 					toRet.Type = TypeFile;
 				}
 
-				toRet.Name = x->path().filename().string();
+				toRet.Name = x->path().filename().u8string();
 				files.push_back(toRet);
 			}
-			catch (boost::filesystem::filesystem_error& err)
+			catch (const std::filesystem::filesystem_error&)
 			{
-				// Boost can throw exceptions in is_directory and probably is_regular_file for various reasons that are
-				// entirely uninteresting to us. Try to do the best of the situation and ignore files/folders that
-				// are causing issues.
+				// Filesystem can throw exceptions for various reasons that are entirely uninteresting to us.
+			}
+			if (ec) {
+				break;
 			}
 		}
 		return files;
 	}
 
-	boost::filesystem::directory_iterator  BoostFolder::CreateIterator() const {
+	std::filesystem::directory_iterator BoostFolder::CreateIterator() const {
 		std::lock_guard<std::mutex> l(m_mxCall);
-		return boost::filesystem::directory_iterator(m_path);
+		std::error_code error;
+		auto iterator = std::filesystem::directory_iterator(std::filesystem::u8path(m_path), error);
+		if (error) {
+			return {};
+		}
+		return iterator;
 	}
 }

@@ -16,11 +16,9 @@ namespace Util {
 
 	Threadpool::Threadpool(size_t numThreads)
 	{
-		std::lock_guard<std::mutex> l(m_mxTasks);
+		m_threads.reserve(numThreads);
 		for (size_t i = 0; i < numThreads; i++) {
-			// False positive. thread_group will clean up all threads automatically on destruction
-			// coverity[RESOURCE_LEAK]
-			m_threads.create_thread([this]() { Worker(); });
+			m_threads.emplace_back([this]() { Worker(); });
 		}
 	}
 
@@ -31,7 +29,11 @@ namespace Util {
 			m_terminate = true;
 			m_cdWorkAvail.notify_all();
 		}
-		m_threads.join_all();
+		for (auto& thread : m_threads) {
+			if (thread.joinable()) {
+				thread.join();
+			}
+		}
 	}
 
 	void Threadpool::Worker() {

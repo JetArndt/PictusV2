@@ -19,14 +19,14 @@ namespace App {
 		SettingsPage(parent)
 	{
 	/*
-    LTEXT           "Pictus",IDC_ABOUT_HEADER,6,0,242,81
+    LTEXT           "Pictus V2",IDC_ABOUT_HEADER,6,0,242,81
     LTEXT           "VERSION",IDC_TEXT_ABOUT_VERSION,6,84,240,8
     LTEXT           "Copyright Pontus Mårdnäs",IDC_STATIC,6,96,240,8
     EDITTEXT        IDC_EDIT_ABOUT_COPYRIGHT,6,108,242,144,ES_MULTILINE | ES_READONLY | WS_VSCROLL
 
 		 */
 		auto sizer = new wxBoxSizer(wxVERTICAL);
-		auto title = new wxStaticText(this, wxID_ANY, L"Pictus");
+		auto title = new wxStaticText(this, wxID_ANY, L"Pictus V2");
 		sizer->Add(title, wxSizerFlags(0).Expand());
 
 		std::string sep = "\r\n\r\n\r\n\r\n";

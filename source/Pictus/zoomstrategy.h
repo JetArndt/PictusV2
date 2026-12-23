@@ -14,8 +14,6 @@ namespace App {
 
 		void ResizeBehaviour(ResizeBehaviour beh);
 
-		void Default();
-
 		bool ZoomIn();
 		bool ZoomOut();
 		void ZoomMode(App::ZoomMode mode);
@@ -32,9 +30,7 @@ namespace App {
 		ZoomStrategy();
 	private:
 		float NonDynamicZoomLevel() const;
-		//float EffectiveZoomLevel(float factor) const;
 		void FindLevel();
-		void ZoomFullSize();
 
 		static const float ZoomLevels[NumZoomLevels];
 

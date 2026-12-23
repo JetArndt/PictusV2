@@ -60,12 +60,14 @@ namespace Win {
 		}
 	}
 
-	void TileManager::SetViewportSize(const SizeInt& dims) {
+	void TileManager::SetViewportSize(const SizeInt& dims, bool canPan) {
 		if (dims.Width < 0 || dims.Height < 0) {
 			DO_THROW(Err::InvalidParam, "Invalid dimensions: " + ToAString(dims.Width) + ", " + ToAString(dims.Height));
 		}
 		const SizeInt texDims{ MaximumTileEdgeLength, MaximumTileEdgeLength };
-		const SizeInt numTiles = SizeInt(2, 2) + dims / MaximumTileEdgeLength;
+		const SizeInt numTiles = canPan
+			? SizeInt(2, 2) + dims / MaximumTileEdgeLength
+			: Maximum(SizeInt(1, 1), (dims + SizeInt(MaximumTileEdgeLength - 1, MaximumTileEdgeLength - 1)) / MaximumTileEdgeLength);
 
 		m_viewSize = dims;
 		m_tiles.resize(numTiles.Height);

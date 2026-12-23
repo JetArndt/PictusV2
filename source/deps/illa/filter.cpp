@@ -41,15 +41,16 @@ namespace Filter {
 			DO_THROW(Err::InvalidParam, "Invalid region.");
 		}
 
-		// We can't let this initialize statically, as that will mess up DLL support.
-		if (!pool) {
-			pool = std::make_shared<Util::Threadpool>(std::max<unsigned int>(2, std::thread::hardware_concurrency()));
-		}
-
 		FilterJob::SetSource(mode, &source, format, zoom);
 
 		if (zoom == 1.0f)
 			return DirectCopy(source, dest, region, format);
+
+		// We can't let this initialize statically, as that will mess up DLL support.
+		if (!pool) {
+			const unsigned int threadCount = std::min<unsigned int>(2, std::max<unsigned int>(1, std::thread::hardware_concurrency()));
+			pool = std::make_shared<Util::Threadpool>(threadCount);
+		}
 
 		// TODO: Make this prettier. 
 		if(region.Width() > MinimumChunkWidth && region.Height() > FilterJob::ChunkSize) {

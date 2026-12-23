@@ -1,17 +1,17 @@
 #ifndef ORZ_THREADPOOL_H
 #define ORZ_THREADPOOL_H
 
-#include <boost/function.hpp>
-#include <boost/thread.hpp>
-
 #include <condition_variable>
+#include <functional>
 #include <list>
 #include <mutex>
+#include <thread>
+#include <vector>
 
 namespace Util {
 	class Threadpool {
 	public:
-		typedef boost::function<void()> Task;
+		typedef std::function<void()> Task;
 		void AddTask(Task func);
 		void JoinAll();
 
@@ -28,7 +28,7 @@ namespace Util {
 		std::condition_variable m_cdWorkAvail;
 		std::condition_variable m_cdIdle;
 		std::list<Task> m_tasks;
-		boost::thread_group m_threads;
+		std::vector<std::thread> m_threads;
 		bool m_terminate = false;
 		size_t m_numRunning = 0;
 	};

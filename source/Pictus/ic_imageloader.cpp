@@ -9,10 +9,6 @@ namespace Img {
 	Geom::SizeInt ImageLoader::m_maxRes;
 	std::mutex ImageLoader::m_mxHints;
 
-	IO::OpenErrorCode ImageLoader::OpenFile() {
-		return IO::OpenErrorCode::Succeeded;
-	}
-
 	LoadState ImageLoader::GetState() {
 		if(m_state == ILError) return LoadStateDone;
 		if(m_state == ILUnprocessed) return LoadStateUnprocessed;
@@ -203,8 +199,12 @@ fullalloc:
 			DO_THROW(Err::InvalidCall, "CodecFactoryStore was null.");
 		}
 		Img::AbstractCodec* c = m_cfs->CreateCodec(IO::GetExtension(reader->Name()));
-		if (c->LoadHeader(reader)) {
-			return c;
+		if (c != nullptr) {
+			if (c->LoadHeader(reader)) {
+				return c;
+			}
+			delete c;
+			c = nullptr;
 		}
 
 		const CodecFactoryStore::InfoVector& iv = m_cfs->CodecInfo();

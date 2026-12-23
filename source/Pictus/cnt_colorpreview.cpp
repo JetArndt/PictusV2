@@ -16,7 +16,9 @@ namespace App
 
 	ControlColorPreview::ControlColorPreview(wxWindow *parent, wxWindowID winid, const wxPoint& pos, const wxSize& size):
 		wxPanel{parent, winid, pos, size}
-	{}
+	{
+		SetName("ThemeSkip");
+	}
 
 	void ControlColorPreview::OnSysColor(wxSysColourChangedEvent& evt)
 	{

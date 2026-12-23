@@ -244,11 +244,35 @@
 			"AlwaysOnTop": {
 				"English": "Always on top",
 				"Swedish": "Alltid överst"
+			},
+			"DarkMode": {
+				"English": "Dark mode",
+				"Swedish": "Mörkt läge"
+			},
+			"BlackBackground": {
+				"English": "Black background",
+				"Swedish": "Svart bakgrund"
 			}
 		},
 		"BackgroundColor": {
 			"English": "Background color",
 			"Swedish": "Bakgrundsfärg",
+			"Mode": {
+				"English": "Mode",
+				"Swedish": "Läge"
+			},
+			"Solid": {
+				"English": "Solid color",
+				"Swedish": "Helfärg"
+			},
+			"SeeThrough": {
+				"English": "See-through",
+				"Swedish": "Genomskinlig"
+			},
+			"Glass": {
+				"English": "Glass",
+				"Swedish": "Glas"
+			},
 			"Preview": {
 				"English": "Preview",
 				"Swedish": "Färg"
@@ -1189,8 +1213,8 @@
 	},
 	"Error": {
 		"InternalError": {
-			"English": "An internal error occured while loading images. Pictus will terminate. This message might help troubleshooting: ",
-			"Swedish": "Ett internt fel uppstod vid bildinläsning. Pictus kommer att avslutas. Detta meddelande kan underlätta vid felsökning: "
+			"English": "An internal error occured while loading images. Pictus V2 will terminate. This message might help troubleshooting: ",
+			"Swedish": "Ett internt fel uppstod vid bildinläsning. Pictus V2 kommer att avslutas. Detta meddelande kan underlätta vid felsökning: "
 		},
 		"DirectX": {
 			"English": "Could not initialize DirectX. Please make sure you have the latest graphics drivers and DirectX runtime installed.",

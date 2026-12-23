@@ -2,6 +2,8 @@
 #include "registry.h"
 #include "wintypes.h"
 
+#include <wx/sizer.h>
+
 namespace App
 {
 	using namespace Intl;
@@ -15,6 +17,10 @@ namespace App
 		App::SettingsPage{parent}
 	{
 		m_allowMultipleInstances = new wxCheckBox(this, wxID_ANY, Win::GetStringWx(SIDSettingsAdvancedAllowMultipleInstances));
+
+		auto topSizer = new wxBoxSizer(wxVERTICAL);
+		topSizer->Add(m_allowMultipleInstances, wxSizerFlags(0).Expand().Border(wxALL, 10));
+		SetSizerAndFit(topSizer);
 	}
 
 	void SetAdvanced::PerformUpdateFromSettings(const Reg::Settings &settings)

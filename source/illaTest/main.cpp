@@ -3,14 +3,9 @@
 #include "illa/surfacemgr.h"
 #include "illa/swsurface.h"
 
-#include <boost/filesystem.hpp>
-#include <boost/locale.hpp>
-
 std::string g_datapath;
 
 int realMain(std::string path) {
-	std::locale::global(boost::locale::generator().generate(""));
-	boost::filesystem::path::imbue(std::locale());
 	g_datapath = path;
 	Img::SurfaceFactory(new Img::FactorySurfaceSoftware);
 

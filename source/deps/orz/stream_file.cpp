@@ -5,6 +5,9 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #endif
+#ifdef _WIN32
+#include <share.h>
+#endif
 
 
 namespace IO {

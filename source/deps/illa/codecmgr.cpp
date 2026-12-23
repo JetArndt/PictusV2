@@ -3,6 +3,7 @@
 #include "codecmgr.h"
 #include "c_factory.h"
 #include "config.h"
+#include <cctype>
 
 // Codecs
 #include "f_bmp.h"
@@ -18,15 +19,23 @@
 #include "f_psd.h"
 #include "f_xyz.h"
 
-#include <boost/locale.hpp>
-
 namespace Img {
+	namespace {
+		std::string UpperAscii(const std::string& value) {
+			std::string result(value);
+			for (char& ch : result) {
+				ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+			}
+			return result;
+		}
+	}
+
 	bool CodecFactoryStore::DoCodecExist(const char* ext) {
-		return (m_ext.find(boost::locale::to_upper(ext)) != m_ext.end());
+		return (m_ext.find(UpperAscii(ext)) != m_ext.end());
 	}
 
 	AbstractCodec* CodecFactoryStore::CreateCodec(const std::string& ext) {
-		auto i = m_ext.find(boost::locale::to_upper(ext));
+		auto i = m_ext.find(UpperAscii(ext));
 		if (i != m_ext.end()) {
 			return i->second->CreateCodec();
 		}
@@ -94,8 +103,6 @@ namespace Img {
 	}
 
 	CodecFactoryStore::~CodecFactoryStore() {
-		m_info.clear();
-		m_factories.clear();
-		m_ext.clear();
+		ReleaseFactories();
 	}
 }

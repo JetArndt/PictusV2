@@ -25,9 +25,15 @@ namespace Win {
 
 		// Use the smallest subset of the image's zoomed size and the actual viewport size (often window client size).
 		auto transformedSurfaceSize = RoundCast(surfaceToRender->GetSize() * props.Zoom);
-		auto client = renderer->TransformedRenderAreaSize();
+		auto viewportSize = renderer->TransformedRenderAreaSize();
+		auto client = viewportSize;
 		client.Width = std::min(client.Width, transformedSurfaceSize.Width);
 		client.Height = std::min(client.Height, transformedSurfaceSize.Height);
+		const bool canPan = transformedSurfaceSize.Width > viewportSize.Width || transformedSurfaceSize.Height > viewportSize.Height;
+		if (canPan != m_prevCanPan) {
+			m_redrawNext = true;
+			m_prevCanPan = canPan;
+		}
 
 		pan = renderer->TransformPan(pan, transformedSurfaceSize);
 
@@ -36,7 +42,7 @@ namespace Win {
 			m_redrawNext = true;
 		}
 
-		m_tiles->SetViewportSize(client);
+		m_tiles->SetViewportSize(client, canPan);
 
 		if (IsPositive(client) == false) {
 			return;

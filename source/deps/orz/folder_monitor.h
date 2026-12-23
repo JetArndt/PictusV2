@@ -6,8 +6,12 @@
 #include "folder.h"
 
 namespace IO {
-	class FolderMonitor:boost::noncopyable {
+	class FolderMonitor {
 	public:
+		FolderMonitor() = default;
+		FolderMonitor(const FolderMonitor&) = delete;
+		FolderMonitor& operator=(const FolderMonitor&) = delete;
+
 		ChangeEventCallback OnEvent;
 
 		void Start(const std::string& path);

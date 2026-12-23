@@ -1,8 +1,11 @@
-# Pictus
+# Pictus V2
 
-**! Pictus is no longer developed. Consider looking for alternatives !**
+Pictus V2 is a **continued fork** of [Pictus](https://github.com/poppeman/Pictus) by Pontus Mårdnäs.
+The original project is no longer developed; this fork focuses on modern cleanups, lower memory
+usage, a dark UI by default, glass/see-through background modes, and selectively porting low-level
+image code to Rust.
 
-Pictus is a free image viewer. It is designed to be fast and simple to use while avoiding to waste precious screen space.
+Pictus V2 is a free image viewer. It is designed to be fast and simple to use while avoiding to waste precious screen space.
 
 [![Build Status](https://travis-ci.org/poppeman/Pictus.svg?branch=master)](https://travis-ci.org/poppeman/Pictus)
 [![Coverity Scan Build Status](https://scan.coverity.com/projects/10278/badge.svg)](https://scan.coverity.com/projects/poppeman-pictus)

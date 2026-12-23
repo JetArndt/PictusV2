@@ -1,4 +1,10 @@
+#ifndef PICTTHUMBS_CODECSETUP_H
+#define PICTTHUMBS_CODECSETUP_H
 
-#include "illa/codecmgr.h"
+namespace Img {
+	class CodecFactoryStore;
+}
 
 void CodecManagerSetup(Img::CodecFactoryStore* cfs);
+
+#endif

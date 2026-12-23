@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -313,7 +313,6 @@
     <ClInclude Include="color_conv.h" />
     <ClInclude Include="color_io.h" />
     <ClInclude Include="config.h" />
-    <ClInclude Include="geom.h" />
     <ClInclude Include="types.h" />
     <ClInclude Include="image.h" />
     <ClInclude Include="imagecomposer.h" />

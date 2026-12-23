@@ -20,7 +20,6 @@ namespace Img {
 
 		IO::FileReader::Ptr GetFileReader(const std::string& filename);
 
-		size_t AllocatedMemory() const;
 		void MemoryLimit(size_t limit);
 
 		void SetMaximumResolutionHint(const Geom::SizeInt& maxRes);

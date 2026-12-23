@@ -16,7 +16,7 @@ namespace App {
 		port.SetCanvas(rf.CreateCanvas(parent));
 		port.SetRenderer(renderer);
 
-		port.BackgroundColor(settings.Render.BackgroundColor);
+		port.BackgroundColor(settings.Render.EffectiveBackgroundColor());
 		port.SetRedrawStrategy(std::make_shared<RedrawStrategyTiled>());
 
 		port.MinificationFilter(settings.Render.MinFilter);

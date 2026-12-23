@@ -2,6 +2,8 @@
 #define DLG_CONTROLS_H
 
 #include "settings_page.h"
+#include <utility>
+#include <vector>
 #include <wx/choice.h>
 #include <wx/sizer.h>
 
@@ -20,9 +22,7 @@ namespace App
 		App::MouseAction GetComboAction(wxChoice* cb);
 		void SetComboAction(wxChoice* cb, App::MouseAction action);
 
-		wxChoice* initMouseButtonList(wxStaticBoxSizer* parent, StringID label);
-		wxChoice* initMouseDblList(wxStaticBoxSizer* parent, StringID label);
-		wxChoice* initMouseWheelList(wxStaticBoxSizer* parent, StringID label);
+		wxChoice* initMouseActionList(wxStaticBoxSizer* parent, StringID label, const std::vector<std::pair<StringID, MouseAction>>& actions);
 
 		wxChoice* m_cbLeftMouse;
 		wxChoice* m_cbMiddleMouse;

@@ -2,6 +2,7 @@
 #define PICTTHUMBS_REGUTILS_H
 
 #include <string>
+#include <tuple>
 
 #include <windows.h>
 

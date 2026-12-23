@@ -11,11 +11,11 @@
 namespace Win {
 	struct TileManager {
 		enum {
-			MaximumTileEdgeLength = 512,
+			MaximumTileEdgeLength = 256,
 		};
 
 		void AddOffset(const Geom::SizeInt& pt);
-		void SetViewportSize(const Geom::SizeInt& dims);
+		void SetViewportSize(const Geom::SizeInt& dims, bool canPan);
 
 		struct RequestedArea {
 			std::shared_ptr<Hw3D::Texture> Surface;

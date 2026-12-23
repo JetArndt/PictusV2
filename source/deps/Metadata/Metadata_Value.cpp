@@ -5,18 +5,18 @@ namespace Metadata {
 		if(r.Denominator == 1)
 			out << r.Numerator;
 		else if(r.Numerator == 0)
-			out << L"0";
+			out << "0";
 		else
-			out << r.Numerator << L"/" << r.Denominator;
+			out << r.Numerator << "/" << r.Denominator;
 
 		return out;
 	}
 
 	std::basic_ostream<char>& operator << (std::basic_ostream<char>& out, const ResolutionUnit r) {
 		if(r == ResolutionUnit::Centimeter)
-			out << L"dpcm";
+			out << "dpcm";
 		else if(r == ResolutionUnit::Inch)
-			out << L"dpi";
+			out << "dpi";
 		return out;
 	}
 

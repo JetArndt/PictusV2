@@ -22,6 +22,45 @@ namespace App
 		MouseActionClientData(MouseAction action):Action(action) {}
 	};
 
+	namespace {
+		const std::vector<std::pair<StringID, MouseAction>> ClickActions = {
+			{ SIDActionDisable, MouseDisable },
+			{ SIDActionPan, MousePan },
+			{ SIDActionContextMenu, MouseContext },
+			{ SIDActionToggleFullSizeDefaultZoom, MouseToggleFullSizeDefaultZoom },
+			{ SIDActionFullscreen, MouseFullscreen },
+			{ SIDActionNextImage, MouseNextImage },
+			{ SIDActionPreviousImage, MousePrevImage },
+			{ SIDActionZoomIn, MouseZoomIn },
+			{ SIDActionZoomOut, MouseZoomOut },
+			{ SIDActionRotateLeft, MouseRotateLeft },
+			{ SIDActionRotateRight, MouseRotateRight }
+		};
+
+		const std::vector<std::pair<StringID, MouseAction>> DoubleClickActions = {
+			{ SIDActionDisable, MouseDisable },
+			{ SIDActionContextMenu, MouseContext },
+			{ SIDActionToggleFullSizeDefaultZoom, MouseToggleFullSizeDefaultZoom },
+			{ SIDActionFullscreen, MouseFullscreen },
+			{ SIDActionNextImage, MouseNextImage },
+			{ SIDActionPreviousImage, MousePrevImage },
+			{ SIDActionZoomIn, MouseZoomIn },
+			{ SIDActionZoomOut, MouseZoomOut },
+			{ SIDActionRotateLeft, MouseRotateLeft },
+			{ SIDActionRotateRight, MouseRotateRight }
+		};
+
+		const std::vector<std::pair<StringID, MouseAction>> WheelActions = {
+			{ SIDActionDisable, MouseDisable },
+			{ SIDActionNextImage, MouseNextImage },
+			{ SIDActionPreviousImage, MousePrevImage },
+			{ SIDActionZoomIn, MouseZoomIn },
+			{ SIDActionZoomOut, MouseZoomOut },
+			{ SIDActionRotateLeft, MouseRotateLeft },
+			{ SIDActionRotateRight, MouseRotateRight }
+		};
+	}
+
 	SetControls::SetControls(wxWindow *parent) :
 		App::SettingsPage{parent},
 		m_cbLeftMouse{nullptr},
@@ -38,22 +77,22 @@ namespace App
 		m_cbWheelDown{nullptr}
 	{
 		auto clickGroup = new wxStaticBoxSizer(wxVERTICAL, this, Win::GetStringWx(SIDSettingsControlsClick));
-		m_cbLeftMouse = initMouseButtonList(clickGroup, SIDSettingsControlsLeftMouse);
-		m_cbMiddleMouse = initMouseButtonList(clickGroup, SIDSettingsControlsMiddleMouse);
-		m_cbRightMouse = initMouseButtonList(clickGroup, SIDSettingsControlsRightMouse);
-		m_cbExtra1Mouse = initMouseButtonList(clickGroup, SIDSettingsControlsExtra1Mouse);
-		m_cbExtra2Mouse = initMouseButtonList(clickGroup, SIDSettingsControlsExtra2Mouse);
+		m_cbLeftMouse = initMouseActionList(clickGroup, SIDSettingsControlsLeftMouse, ClickActions);
+		m_cbMiddleMouse = initMouseActionList(clickGroup, SIDSettingsControlsMiddleMouse, ClickActions);
+		m_cbRightMouse = initMouseActionList(clickGroup, SIDSettingsControlsRightMouse, ClickActions);
+		m_cbExtra1Mouse = initMouseActionList(clickGroup, SIDSettingsControlsExtra1Mouse, ClickActions);
+		m_cbExtra2Mouse = initMouseActionList(clickGroup, SIDSettingsControlsExtra2Mouse, ClickActions);
 
 		auto dblClickGroup = new wxStaticBoxSizer(wxVERTICAL, this, Win::GetStringWx(SIDSettingsControlsDoubleClick));
-		m_cbLeftMouseDoubleClick = initMouseDblList(dblClickGroup, SIDSettingsControlsLeftMouse);
-		m_cbMiddleMouseDoubleClick = initMouseDblList(dblClickGroup, SIDSettingsControlsMiddleMouse);
-		m_cbRightMouseDoubleClick = initMouseDblList(dblClickGroup, SIDSettingsControlsRightMouse);
-		m_cbExtra1MouseDoubleClick = initMouseDblList(dblClickGroup, SIDSettingsControlsExtra1Mouse);
-		m_cbExtra2MouseDoubleClick = initMouseDblList(dblClickGroup, SIDSettingsControlsExtra2Mouse);
+		m_cbLeftMouseDoubleClick = initMouseActionList(dblClickGroup, SIDSettingsControlsLeftMouse, DoubleClickActions);
+		m_cbMiddleMouseDoubleClick = initMouseActionList(dblClickGroup, SIDSettingsControlsMiddleMouse, DoubleClickActions);
+		m_cbRightMouseDoubleClick = initMouseActionList(dblClickGroup, SIDSettingsControlsRightMouse, DoubleClickActions);
+		m_cbExtra1MouseDoubleClick = initMouseActionList(dblClickGroup, SIDSettingsControlsExtra1Mouse, DoubleClickActions);
+		m_cbExtra2MouseDoubleClick = initMouseActionList(dblClickGroup, SIDSettingsControlsExtra2Mouse, DoubleClickActions);
 
 		auto mouseWheelGroup = new wxStaticBoxSizer(wxVERTICAL, this, Win::GetStringWx(SIDSettingsControlsScrollWheel));
-		m_cbWheelUp = initMouseWheelList(mouseWheelGroup, SIDSettingsControlsWheelUp);
-		m_cbWheelDown = initMouseWheelList(mouseWheelGroup, SIDSettingsControlsWheelDown);
+		m_cbWheelUp = initMouseActionList(mouseWheelGroup, SIDSettingsControlsWheelUp, WheelActions);
+		m_cbWheelDown = initMouseActionList(mouseWheelGroup, SIDSettingsControlsWheelDown, WheelActions);
 
 		auto topSizer = new wxBoxSizer(wxVERTICAL);
 		topSizer->Add(clickGroup, StaticBoxOuterPadding(0));
@@ -127,61 +166,13 @@ namespace App
 		}
 	}
 
-	wxChoice* SetControls::initMouseButtonList(wxStaticBoxSizer* parent, StringID label)
+	wxChoice* SetControls::initMouseActionList(wxStaticBoxSizer* parent, StringID label, const std::vector<std::pair<StringID, MouseAction>>& actions)
 	{
 		auto ctrl = new wxChoice(parent->GetStaticBox(), wxID_ANY);
-		ctrl->Append(Win::GetStringWx(SIDActionDisable), new MouseActionClientData(MouseDisable));
-		ctrl->Append(Win::GetStringWx(SIDActionPan), new MouseActionClientData(MousePan));
-		ctrl->Append(Win::GetStringWx(SIDActionContextMenu), new MouseActionClientData(MouseContext));
-		ctrl->Append(Win::GetStringWx(SIDActionToggleFullSizeDefaultZoom), new MouseActionClientData(MouseToggleFullSizeDefaultZoom));
-		ctrl->Append(Win::GetStringWx(SIDActionFullscreen), new MouseActionClientData(MouseFullscreen));
-		ctrl->Append(Win::GetStringWx(SIDActionNextImage), new MouseActionClientData(MouseNextImage));
-		ctrl->Append(Win::GetStringWx(SIDActionPreviousImage), new MouseActionClientData(MousePrevImage));
-		ctrl->Append(Win::GetStringWx(SIDActionZoomIn), new MouseActionClientData(MouseZoomIn));
-		ctrl->Append(Win::GetStringWx(SIDActionZoomOut), new MouseActionClientData(MouseZoomOut));
-		ctrl->Append(Win::GetStringWx(SIDActionRotateLeft), new MouseActionClientData(MouseRotateLeft));
-		ctrl->Append(Win::GetStringWx(SIDActionRotateRight), new MouseActionClientData(MouseRotateRight));
-
-		auto row = new wxBoxSizer(wxHORIZONTAL);
-		row->Add(ctrl, wxSizerFlags(0).Border(wxRIGHT, GetPadding()));
-		row->Add(new wxStaticText(parent->GetStaticBox(), wxID_ANY, Win::GetStringWx(label)), wxSizerFlags(0));
-
-		parent->Add(row, StaticBoxInnerPadding(0));
-		return ctrl;
-	}
-
-	wxChoice* SetControls::initMouseDblList(wxStaticBoxSizer* parent, StringID label)
-	{
-		auto ctrl = new wxChoice(parent->GetStaticBox(), wxID_ANY);
-		ctrl->Append(Win::GetStringWx(SIDActionDisable), new MouseActionClientData(MouseDisable));
-		ctrl->Append(Win::GetStringWx(SIDActionContextMenu), new MouseActionClientData(MouseContext));
-		ctrl->Append(Win::GetStringWx(SIDActionToggleFullSizeDefaultZoom), new MouseActionClientData(MouseToggleFullSizeDefaultZoom));
-		ctrl->Append(Win::GetStringWx(SIDActionFullscreen), new MouseActionClientData(MouseFullscreen));
-		ctrl->Append(Win::GetStringWx(SIDActionNextImage), new MouseActionClientData(MouseNextImage));
-		ctrl->Append(Win::GetStringWx(SIDActionPreviousImage), new MouseActionClientData(MousePrevImage));
-		ctrl->Append(Win::GetStringWx(SIDActionZoomIn), new MouseActionClientData(MouseZoomIn));
-		ctrl->Append(Win::GetStringWx(SIDActionZoomOut), new MouseActionClientData(MouseZoomOut));
-		ctrl->Append(Win::GetStringWx(SIDActionRotateLeft), new MouseActionClientData(MouseRotateLeft));
-		ctrl->Append(Win::GetStringWx(SIDActionRotateRight), new MouseActionClientData(MouseRotateRight));
-
-		auto row = new wxBoxSizer(wxHORIZONTAL);
-		row->Add(ctrl, wxSizerFlags(0).Border(wxRIGHT, GetPadding()));
-		row->Add(new wxStaticText(parent->GetStaticBox(), wxID_ANY, Win::GetStringWx(label)), wxSizerFlags(0));
-
-		parent->Add(row, StaticBoxInnerPadding(0));
-		return ctrl;
-	}
-
-	wxChoice* SetControls::initMouseWheelList(wxStaticBoxSizer* parent, StringID label)
-	{
-		auto ctrl = new wxChoice(parent->GetStaticBox(), wxID_ANY);
-		ctrl->Append(Win::GetStringWx(SIDActionDisable), new MouseActionClientData(MouseDisable));
-		ctrl->Append(Win::GetStringWx(SIDActionNextImage), new MouseActionClientData(MouseNextImage));
-		ctrl->Append(Win::GetStringWx(SIDActionPreviousImage), new MouseActionClientData(MousePrevImage));
-		ctrl->Append(Win::GetStringWx(SIDActionZoomIn), new MouseActionClientData(MouseZoomIn));
-		ctrl->Append(Win::GetStringWx(SIDActionZoomOut), new MouseActionClientData(MouseZoomOut));
-		ctrl->Append(Win::GetStringWx(SIDActionRotateLeft), new MouseActionClientData(MouseRotateLeft));
-		ctrl->Append(Win::GetStringWx(SIDActionRotateRight), new MouseActionClientData(MouseRotateRight));
+		for (const auto& item : actions)
+		{
+			ctrl->Append(Win::GetStringWx(item.first), new MouseActionClientData(item.second));
+		}
 
 		auto row = new wxBoxSizer(wxHORIZONTAL);
 		row->Add(ctrl, wxSizerFlags(0).Border(wxRIGHT, GetPadding()));

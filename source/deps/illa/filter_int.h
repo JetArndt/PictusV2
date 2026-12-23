@@ -4,6 +4,8 @@
 #include "types.h"
 
 namespace Filter {
+    void ValidateBuffers(const FilterBuffer& source, const FilterBuffer& dest);
+    Geom::RectInt ClipRegionToBuffers(const Geom::RectInt& sourceRegion, const Geom::PointInt& destPos, const FilterBuffer& source, const FilterBuffer& dest);
     Geom::RectInt CropResampleRegions(const Geom::RectInt &region, const Geom::SizeInt &srcDims, const Geom::SizeInt &dstDims, float zoom);
 
     namespace Scale {

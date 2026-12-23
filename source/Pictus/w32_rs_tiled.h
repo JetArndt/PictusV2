@@ -16,6 +16,7 @@ namespace Win {
 		void RenderArea(Renderer::Ptr renderer, Img::Surface::Ptr surface, Geom::PointInt zoomedImagePosition, Geom::RectInt destinationArea, Img::Properties props);
 
 		bool m_redrawNext;
+		bool m_prevCanPan = false;
 		Geom::PointInt m_currPosition;
 		Geom::SizeInt m_currentSize;
 

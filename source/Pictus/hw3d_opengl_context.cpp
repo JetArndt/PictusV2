@@ -112,12 +112,12 @@ namespace Hw3D
 			GLenum err;
 			if((err = glGetError()) != GL_NO_ERROR)
 			{
-				DO_THROW(Err::CriticalError, "Failed getting projection matrix location");
+				DO_THROW(Err::CriticalError, "Failed getting projection matrix location: " + GetGlErrorString(err));
 			}
 			glUniformMatrix4fv(mProjection, 1, GL_FALSE, (GLfloat*)m.m);
 			if((err = glGetError()) != GL_NO_ERROR)
 			{
-				DO_THROW(Err::CriticalError, "Failed getting projection matrix location");
+				DO_THROW(Err::CriticalError, "Failed setting projection matrix: " + GetGlErrorString(err));
 			}
 		}
 	}
@@ -143,17 +143,20 @@ namespace Hw3D
 			return;
 		}
 
-		GLenum err;
+		auto checkGl = [](const char* operation) {
+			GLenum err = glGetError();
+			if (err != GL_NO_ERROR)
+			{
+				DO_THROW(Err::CriticalError, std::string(operation) + " failed: " + GetGlErrorString(err));
+			}
+		};
 
 		if (glewInit() != GLEW_OK)
 		{
 			DO_THROW(Err::CriticalError, "Failed initializing GLEW");
 		}
 		glGenBuffers(1, &m_vbo);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glGenBuffers failed: " + GetGlErrorString(err));
-		}
+		checkGl("glGenBuffers");
 		const char* vertexShaderSource = "#version 330 core\n"
 			"\n"
 			"uniform mat4 projection;\n"
@@ -178,50 +181,27 @@ namespace Hw3D
 			"}";
 		auto vertexShader = glCreateShader(GL_VERTEX_SHADER);
 		glShaderSource(vertexShader, 1, &vertexShaderSource, NULL);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glShaderSource (vertex) failed: " + GetGlErrorString(err));
-		}
-
+		checkGl("glShaderSource (vertex)");
 		glCompileShader(vertexShader);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glCompileShader (vertex) failed: " + GetGlErrorString(err));
-		}
+		checkGl("glCompileShader (vertex)");
 
 		auto fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
 		glShaderSource(fragmentShader, 1, &fragmentShaderSource, NULL);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glShaderSource (fragment) failed: " + GetGlErrorString(err));
-		}
+		checkGl("glShaderSource (fragment)");
 		glCompileShader(fragmentShader);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glCompileShader (fragment) failed: " + GetGlErrorString(err));
-		}
+		checkGl("glCompileShader (fragment)");
 
 		m_program = glCreateProgram();
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glCreateProgram failed: " + GetGlErrorString(err));
-		}
+		checkGl("glCreateProgram");
 
 		glAttachShader(m_program, vertexShader);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glAttachShader (vertex) failed: " + GetGlErrorString(err));
-		}
+		checkGl("glAttachShader (vertex)");
 		glAttachShader(m_program, fragmentShader);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glAttachShader (fragment) failed: " + GetGlErrorString(err));
-		}
+		checkGl("glAttachShader (fragment)");
 
 		glLinkProgram(m_program);
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glLinkProgram failed: " + GetGlErrorString(err));
-		}
+		checkGl("glLinkProgram");
+
+		m_isInitialized = true;
 	}
 }

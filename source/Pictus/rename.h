@@ -22,7 +22,6 @@ namespace App
 		void OnCancel();
 
 		std::string m_name;
-		wxTextValidator* m_validator;
 	};
 }
 

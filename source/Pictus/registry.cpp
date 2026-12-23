@@ -16,6 +16,22 @@
 #include <wx/event.h>
 
 namespace Reg {
+	namespace {
+		BackgroundMode ParseBackgroundMode(const std::string& value) {
+			if (value == "SeeThrough") return BackgroundMode::SeeThrough;
+			if (value == "Glass") return BackgroundMode::Glass;
+			return BackgroundMode::Solid;
+		}
+
+		const char* BackgroundModeToString(BackgroundMode mode) {
+			switch (mode) {
+			case BackgroundMode::SeeThrough: return "SeeThrough";
+			case BackgroundMode::Glass: return "Glass";
+			default: return "Solid";
+			}
+		}
+	}
+
 	Settings Load(const std::string& name) {
 		Reg::Settings cfg;
 		auto full_name = ConfigPath(name);
@@ -48,6 +64,7 @@ namespace Reg {
 		//cfg.Mouse.
 		cfg.Mouse.OnMouseLeft = pt.get<App::MouseAction>("Settings.OnMouseLeft", App::MouseAction::MousePan);
 		cfg.Mouse.OnMouseLeftDbl = pt.get<App::MouseAction>("Settings.OnMouseLeftDbl", App::MouseAction::MouseFullscreen);
+		// "OnMouseMioddle" is a legacy misspelling kept for backwards compatibility.
 		cfg.Mouse.OnMouseMiddle = pt.get<App::MouseAction>("Settings.OnMouseMioddle", App::MouseAction::MouseToggleFullSizeDefaultZoom);
 		cfg.Mouse.OnMouseMiddleDbl = pt.get<App::MouseAction>("Settings.OnMouseMiddleDbl", App::MouseAction::MouseDisable);
 		cfg.Mouse.OnMouseRight = pt.get<App::MouseAction>("Settings.OnMouseRight", App::MouseAction::MouseContext);
@@ -59,13 +76,14 @@ namespace Reg {
 		cfg.Mouse.OnMouseExtra1Dbl = pt.get<App::MouseAction>("Settings.OnMouseExtra1Dbl", App::MouseAction::MouseDisable);
 		cfg.Mouse.OnMouseExtra2Dbl = pt.get<App::MouseAction>("Settings.OnMouseExtra2Dbl", App::MouseAction::MouseDisable);
 
-		cfg.Mouse.OnMouseRight = pt.get<App::MouseAction>("Settings.OnMouseRight", App::MouseAction::MouseContext);
-
-		cfg.Render.BackgroundColor = pt.get<Img::Color>("Settings.BackgroundColor", { 0, 0xcc, 0xcc, 0xff });
+		cfg.Render.BackgroundColor = pt.get<Img::Color>("Settings.BackgroundColor", { 0xff, 0xff, 0xff, 0xff });
+		cfg.Render.BlackBackground = pt.get<bool>("Settings.BlackBackground", false);
+		cfg.Render.Mode = ParseBackgroundMode(pt.get<std::string>("Settings.BackgroundMode", "Solid"));
 		cfg.Render.MagFilter = pt.get<Filter::Mode>("Settings.MagFilter", Filter::Mode::Bilinear);
 		cfg.Render.MinFilter = pt.get<Filter::Mode>("Settings.MinFilter", Filter::Mode::Bilinear);
 
 		// cfg.View.
+		cfg.View.DarkMode = pt.get<bool>("Settings.DarkMode", true);
 		cfg.View.AlwaysOnTop = pt.get<bool>("Settings.AlwaysOnTop", false);
 		cfg.View.BrowseWrapAround = pt.get<bool>("Settings.BrowseWrapAround", false);
 		cfg.View.DefaultZoomMode = pt.get<App::ZoomMode>("Settings.DefaultZoom", App::ZoomFitImage);
@@ -176,10 +194,13 @@ namespace Reg {
 		pt.put("Settings.OnMouseExtra2Dbl", settings.Mouse.OnMouseExtra2Dbl);
 
 		pt.put("Settings.BackgroundColor", settings.Render.BackgroundColor);
+		pt.put("Settings.BlackBackground", settings.Render.BlackBackground);
+		pt.put("Settings.BackgroundMode", BackgroundModeToString(settings.Render.Mode));
 		pt.put("Settings.MagFilter", settings.Render.MagFilter);
 		pt.put("Settings.MinFilter", settings.Render.MinFilter);
 
 		// cfg.View.
+		pt.put("Settings.DarkMode", settings.View.DarkMode);
 		pt.put("Settings.AlwaysOnTop", settings.View.AlwaysOnTop);
 		pt.put("Settings.BrowseWrapAround", settings.View.BrowseWrapAround);
 		pt.put("Settings.DefaultZoom", settings.View.DefaultZoomMode);

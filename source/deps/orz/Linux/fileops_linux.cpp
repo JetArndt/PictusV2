@@ -1,7 +1,7 @@
 #include "../fileops.h"
 #include "../file_reader.h"
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <mutex>
 #include <gio/gio.h>
 #include <wx/msgdlg.h>
@@ -40,6 +40,6 @@ namespace IO {
 
 	std::string GetPath(const std::string& s)
 	{
-		return boost::filesystem::path(s).make_preferred().parent_path().string() + "/";
+		return std::filesystem::u8path(s).make_preferred().parent_path().u8string() + "/";
 	}
 }

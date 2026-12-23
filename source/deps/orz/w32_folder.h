@@ -6,8 +6,12 @@
 #include <mutex>
 
 namespace IO {
-	class Win32Folder :boost::noncopyable {
+	class Win32Folder {
 	public:
+		Win32Folder() = default;
+		Win32Folder(const Win32Folder&) = delete;
+		Win32Folder& operator=(const Win32Folder&) = delete;
+
 		bool Path(const std::string& filename);
 		std::string Path() const;
 
@@ -16,7 +20,6 @@ namespace IO {
 
 	private:
 		mutable std::mutex m_mxCall;
-		FileList m_content;
 		std::string m_path;
 	};
 

@@ -1,7 +1,7 @@
 #include "../fileops.h"
 #include "../file_reader.h"
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 #include <mutex>
 
 #include <windows.h>
@@ -108,8 +108,11 @@ namespace IO {
 	}
 
 	std::string GetPath(const std::string& s) {
-		auto parent_path = boost::filesystem::path(s).make_preferred().parent_path().string();
-		if (*parent_path.rbegin() != '\\')
+		auto parent_path = std::filesystem::u8path(s).make_preferred().parent_path().u8string();
+		if (parent_path.empty()) {
+			return {};
+		}
+		if (parent_path.back() != '\\')
 		{
 			return parent_path + "\\";
 		}

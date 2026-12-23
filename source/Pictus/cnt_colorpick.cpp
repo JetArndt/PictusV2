@@ -18,6 +18,7 @@ namespace App
 		wxPanel{parent, winid, pos, size},
 		m_useRGB{false}
 	{
+		SetName("ThemeSkip");
 		CreateColorBitmap();
 
 		auto sizeEvent = [=](wxSizeEvent& evt) { CreateColorBitmap(); Refresh(false); };

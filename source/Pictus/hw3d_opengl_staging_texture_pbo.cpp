@@ -71,7 +71,7 @@ namespace Hw3D
 		GLenum err;
 		glPixelStorei(GL_UNPACK_ROW_LENGTH, GetSize().Width);
 
-		auto offset = (sourceRect.Top() + sourceRect.Left() * GetSize().Width) * 4;
+		auto offset = (sourceRect.Left() + sourceRect.Top() * GetSize().Width) * 4;
 
 		glTexSubImage2D(
 			GL_TEXTURE_2D,
@@ -101,12 +101,6 @@ namespace Hw3D
 		m_bufferObject(0)
 	{
 		GLenum err;
-
-		// Create texture
-		if((err = glGetError()) != GL_NO_ERROR)
-		{
-			DO_THROW(Err::CriticalError, "glTexImage2D failed: " + GetGlErrorString(err));
-		}
 
 		// Create buffer object that will be used for transfers during Lock/Unlock
 		glGenBuffers(1, &m_bufferObject);

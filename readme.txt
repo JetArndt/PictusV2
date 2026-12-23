@@ -1,20 +1,21 @@
 
 
-			Pictus
+			Pictus V2
 
-			Copyright(c) Pontus Mårdnäs.
-			www.poppeman.se
-			pontus@mardnas.se
+			Copyright(c) Jet Arndt.
+			www.jetarndt.com
+			jetfr@proton.me
 
 
 1. Introduction:
 ================
-Pictus is a free image viewer. It is
+Pictus V2 is a continued fork of Pictus (https://github.com/poppeman/Pictus).
+Pictus V2 is a free image viewer. It is
 designed to be fast and simple to use while avoiding to
 waste precious screen space.
 
 
-2. Using Pictus:
+2. Using Pictus V2:
 ================
 Well... Mousewheel changes image... +/- zoom. You can
 customize most of the controls in the settings.

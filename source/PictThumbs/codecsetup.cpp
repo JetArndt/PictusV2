@@ -5,7 +5,6 @@
 #include "illa/f_wbmp.h"
 #include "illa/f_psd.h"
 #include "illa/f_psp.h"
-#include "illa/f_tiff.h"
 #include "illa/f_webp.h"
 #include "illa/f_xyz.h"
 

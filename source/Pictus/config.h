@@ -4,8 +4,8 @@
 #include "app_types.h"
 
 namespace App {
-	static const char* cg_SettingsLocation = "Pictus.ini";
-	//static const char* cg_RunLogLocation = "\\Poppeman\\Pictus\\runlog.txt";
+	static const char* cg_SettingsLocation = "Pictus V2.ini";
+	//static const char* cg_RunLogLocation = "\\Poppeman\\Pictus V2\\runlog.txt";
 }
 
 #endif

@@ -1,7 +1,6 @@
 #include "main.h"
 #include "orz/types.h"
 
-#include <boost/locale.hpp>
 #include <iostream>
 
 #include <UnitTest++/UnitTest++.h>
@@ -16,7 +15,6 @@ int wmain(int argc, wchar_t* argv[]) {
 	}
 	g_datapath = WStringToUTF8(argv[1]);
 
-    std::locale::global(boost::locale::generator().generate(""));
 	return UnitTest::RunAllTests();
 }
 #else
@@ -28,7 +26,6 @@ int main(int argc, char* argv[]) {
 	g_datapath = argv[1];
 	std::cout << "Starting orzTest ... " << g_datapath << std::endl;
 
-    std::locale::global(boost::locale::generator().generate(""));
 	return UnitTest::RunAllTests();
 }
 #endif

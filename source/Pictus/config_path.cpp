@@ -4,14 +4,14 @@
 #include "orz/types.h"
 
 #include <wx/stdpaths.h>
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 std::string ConfigPath(std::string filename) {
 	// See if there is an ini next to the .exe-file. If so, use that one (Portable mode).
 	wxStandardPaths::Get().UseAppInfo(wxStandardPaths::AppInfo_AppName | wxStandardPaths::AppInfo_VendorName);
 	auto currentExe = std::string(wxStandardPaths::Get().GetExecutablePath().ToUTF8());
-	auto exePath = boost::filesystem::path(currentExe).parent_path();
-	auto totalExe = ToAString(exePath / filename);
+	auto exePath = std::filesystem::u8path(currentExe).parent_path();
+	auto totalExe = (exePath / std::filesystem::u8path(filename)).u8string();
 	if(IO::DoFileExist(totalExe))
 	{
 		return totalExe;
@@ -24,9 +24,10 @@ std::string ConfigPath(std::string filename) {
 		DO_THROW(Err::CriticalError, "Could not find settings directory.");
 	}
 
-	auto configPath = boost::filesystem::path(configDir);
-	boost::filesystem::create_directories(configPath);
-	auto totalConfig = configPath / filename;
+	auto configPath = std::filesystem::u8path(configDir);
+	std::error_code error;
+	std::filesystem::create_directories(configPath, error);
+	auto totalConfig = configPath / std::filesystem::u8path(filename);
 
-	return ToAString(totalConfig).c_str();
+	return totalConfig.u8string();
 }

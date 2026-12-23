@@ -1,27 +1,19 @@
 #include "filter.h"
+#include "filter_int.h"
 
 namespace Filter {
 	void Alpha::IndexedColorKey( const FilterBuffer& source, FilterBuffer& dest, const Geom::RectInt& sourceRegion, const Geom::PointInt& destPos, Img::Format sourceFormat, uint8_t colorKeyIndex ) {
-		if (source.BufferData == nullptr || dest.BufferData == nullptr) {
-			DO_THROW(Err::InvalidParam, "Null buffer not allowed.");
-		}
+		ValidateBuffers(source, dest);
 
 		if (sourceFormat != Img::Format::Index8) {
 			DO_THROW(Err::InvalidParam, "Surface format must be indexed.");
 		}
 
-		int y1 = std::max(0, sourceRegion.Top());
-		int y2 = std::min(source.Dimensions.Height, sourceRegion.Bottom());
-		int x1 = std::max(0, sourceRegion.Left());
-		int x2 = std::min(source.Dimensions.Width, sourceRegion.Right());
-
-		if ((x2 + destPos.X) > dest.Dimensions.Width) {
-			x2 = dest.Dimensions.Width - destPos.X;
-		}
-
-		if ((y2 + destPos.Y) > dest.Dimensions.Height) {
-			y2 = dest.Dimensions.Height - destPos.Y;
-		}
+		const auto region = ClipRegionToBuffers(sourceRegion, destPos, source, dest);
+		const int x1 = region.Left();
+		const int x2 = region.Right();
+		const int y1 = region.Top();
+		const int y2 = region.Bottom();
 
 		uint8_t* sourceCurrentScanlinePtr = source.BufferData;
 		uint8_t* destCurrentScanlinePtr = dest.BufferData + destPos.X * 4 + destPos.Y * dest.Stride;

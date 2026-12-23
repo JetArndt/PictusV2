@@ -1,9 +1,7 @@
 #ifndef PICTUS_IPC_SERVER_H
 #define PICTUS_IPC_SERVER_H
 
-#include <wx/ipc.h>
 #include <memory>
-#include "ipc_openfile_connection.h"
 
 namespace App
 {
@@ -12,14 +10,17 @@ namespace App
 
 namespace IPC
 {
-	class OpenFileServer:public wxServer
+	class OpenFileServer
 	{
 	public:
-		wxConnectionBase* OnAcceptConnection(const wxString &topic) override;
-		OpenFileServer(App::Viewer* viewer);
+		explicit OpenFileServer(App::Viewer* viewer);
+		~OpenFileServer();
+
+		bool Create(const wchar_t* className);
 
 	private:
-		App::Viewer* m_viewer;
+		struct Impl;
+		std::unique_ptr<Impl> m_impl;
 	};
 }
 

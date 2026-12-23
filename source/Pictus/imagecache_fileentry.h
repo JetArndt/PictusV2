@@ -4,13 +4,6 @@
 #include "illa/image.h"
 #include "orz/types.h"
 
-#include <boost/date_time.hpp>
-
-#if _WIN32
-#define ENABLE_CREATED_TIME
-#endif
-
-
 namespace Img {
 	namespace Internal {
 		class FileEntry {
@@ -31,10 +24,10 @@ namespace Img {
 
 			Img::Image::Ptr m_image;
 			std::string m_fullname;
-#ifdef ENABLE_CREATED_TIME
-			std::time_t m_dateCreate = boost::posix_time::not_a_date_time;
+#ifdef _WIN32
+			std::time_t m_dateCreate = 0;
 #endif
-			std::time_t m_dateModified = boost::posix_time::not_a_date_time;
+			std::time_t m_dateModified = 0;
 			bool m_hasQueriedFile = false;
 			uintmax_t m_fileSize = 0;
 		};

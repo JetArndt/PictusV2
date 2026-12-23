@@ -17,7 +17,7 @@
 #include "ThreadRunner.h"
 
 #include <windows.h>
-#include <boost/locale.hpp>
+#include <cctype>
 
 ThreadRunner::Ptr g_runner;
 bool g_run = true;
@@ -46,7 +46,10 @@ int wmain(int argc, wchar_t* argv[])
 
 	g_runner.reset(new ThreadRunner);
 
-	auto test = boost::locale::to_upper(WStringToUTF8(argv[1]));
+	auto test = WStringToUTF8(argv[1]);
+	for (char& ch : test) {
+		ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+	}
 
 	wchar_t wfullPath[MAX_PATH];
 

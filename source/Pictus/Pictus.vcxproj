@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -81,21 +81,25 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
     <IntDir>$(Configuration)\</IntDir>
+    <TargetName>Pictus V2</TargetName>
     <LinkIncremental>true</LinkIncremental>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>Pictus V2</TargetName>
     <LinkIncremental>true</LinkIncremental>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <OutDir>$(SolutionDir)$(Configuration)\</OutDir>
     <IntDir>$(Configuration)\</IntDir>
+    <TargetName>Pictus V2</TargetName>
     <LinkIncremental>false</LinkIncremental>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)$(Platform)\$(Configuration)\</OutDir>
     <IntDir>$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>Pictus V2</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
@@ -168,7 +172,7 @@
     <PostBuildEvent>
       <Message>Creating distribution ...</Message>
       <Command>md ..\..\dist
-..\..\bin\zip -j -9 ..\..\dist\pictus32.zip ..\Release\Pictus.exe ..\..\readme.txt license_en.txt license_sv.txt
+..\..\bin\zip -j -9 ..\..\dist\pictus32.zip "..\Release\Pictus V2.exe" ..\..\readme.txt license_en.txt license_sv.txt
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -195,7 +199,7 @@
     <PostBuildEvent>
       <Message>Creating distribution...</Message>
       <Command>md ..\..\dist
-..\..\bin\zip -j -9 ..\..\dist\pictus64.zip ..\x64\Release\Pictus.exe ..\..\readme.txt license_en.txt license_sv.txt
+..\..\bin\zip -j -9 ..\..\dist\pictus64.zip "..\x64\Release\Pictus V2.exe" ..\..\readme.txt license_en.txt license_sv.txt
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -218,11 +222,6 @@
     <ClCompile Include="dlg_language.cpp" />
     <ClCompile Include="filemanager.cpp" />
     <ClCompile Include="hw3d_device.cpp" />
-    <ClCompile Include="hw3d_direct3d9_common.cpp" />
-    <ClCompile Include="hw3d_direct3d9_context.cpp" />
-    <ClCompile Include="hw3d_direct3d9_device.cpp" />
-    <ClCompile Include="hw3d_direct3d9_staging_texture.cpp" />
-    <ClCompile Include="hw3d_direct3d9_texture.cpp" />
     <ClCompile Include="hw3d_opengl_common.cpp" />
     <ClCompile Include="hw3d_opengl_context.cpp" />
     <ClCompile Include="hw3d_opengl_device.cpp" />
@@ -234,7 +233,6 @@
     <ClCompile Include="hw3d_texture.cpp" />
     <ClCompile Include="imagecache_workrequest.cpp" />
     <ClCompile Include="ipc_client.cpp" />
-    <ClCompile Include="ipc_openfile_connection.cpp" />
     <ClCompile Include="ipc_server.cpp" />
     <ClCompile Include="lang_val.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
@@ -264,11 +262,13 @@
     <ClCompile Include="filterstring.cpp" />
     <ClCompile Include="getevent.cpp" />
     <ClCompile Include="viewer.cpp" />
+    <ClCompile Include="viewer_status.cpp" />
     <ClCompile Include="viewer_contextmenu.cpp" />
     <ClCompile Include="viewer_droptarget.cpp" />
     <ClCompile Include="viewer_keyboard.cpp" />
     <ClCompile Include="view_pan.cpp" />
     <ClCompile Include="viewport.cpp" />
+    <ClCompile Include="window_composition.cpp" />
     <ClCompile Include="zoomstrategy.cpp" />
     <ClCompile Include="builder_viewport.cpp" />
     <ClCompile Include="factory_renderer.cpp" />
@@ -308,11 +308,6 @@
     <ClInclude Include="filemanager.h" />
     <ClInclude Include="hw3d_context.h" />
     <ClInclude Include="hw3d_device.h" />
-    <ClInclude Include="hw3d_direct3d9_common.h" />
-    <ClInclude Include="hw3d_direct3d9_context.h" />
-    <ClInclude Include="hw3d_direct3d9_device.h" />
-    <ClInclude Include="hw3d_direct3d9_staging_texture.h" />
-    <ClInclude Include="hw3d_direct3d9_texture.h" />
     <ClInclude Include="hw3d_opengl_common.h" />
     <ClInclude Include="hw3d_opengl_context.h" />
     <ClInclude Include="hw3d_opengl_device.h" />
@@ -326,7 +321,6 @@
     <ClInclude Include="hw3d_vertex2d.h" />
     <ClInclude Include="imagecache_workrequest.h" />
     <ClInclude Include="ipc_client.h" />
-    <ClInclude Include="ipc_openfile_connection.h" />
     <ClInclude Include="ipc_server.h" />
     <ClInclude Include="lang_enum.h" />
     <ClInclude Include="lang_val.h" />
@@ -355,11 +349,13 @@
     <ClInclude Include="filterstring.h" />
     <ClInclude Include="getevent.h" />
     <ClInclude Include="viewer.h" />
+    <ClInclude Include="viewer_status.h" />
     <ClInclude Include="viewer_contextmenu.h" />
     <ClInclude Include="viewer_droptarget.h" />
     <ClInclude Include="viewer_keyboard.h" />
     <ClInclude Include="view_pan.h" />
     <ClInclude Include="viewport.h" />
+    <ClInclude Include="window_composition.h" />
     <ClInclude Include="zoomstrategy.h" />
     <ClInclude Include="builder_viewport.h" />
     <ClInclude Include="factory_renderer.h" />

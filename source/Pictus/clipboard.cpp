@@ -20,8 +20,11 @@ namespace App
 		if (surface == 0)
 			return false;
 
-		// Signal an error here
-		if (wxTheClipboard->Open())
+		if (!wxTheClipboard->Open())
+		{
+			return false;
+		}
+
 		{
 			unsigned char* rgb = nullptr;
 			unsigned char* alpha = nullptr;

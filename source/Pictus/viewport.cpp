@@ -12,16 +12,29 @@ namespace App {
 	using Geom::PointInt;
 	using Geom::SizeInt;
 
-	ViewPort::ViewPort(wxWindow* parent):
+	namespace {
+		Filter::RotationAngle RotationFromExifOrientation(int orientation) {
+			switch (orientation) {
+			case 2: return Filter::RotationAngle::FlipX;
+			case 3: return Filter::RotationAngle::Rotate180;
+			case 4: return Filter::RotationAngle::FlipY;
+			case 5: return Filter::RotationAngle::Rotate270FlipY;
+			case 6: return Filter::RotationAngle::Rotate90;
+			case 7: return Filter::RotationAngle::Rotate90FlipY;
+			case 8: return Filter::RotationAngle::Rotate270;
+			default: return Filter::RotationAngle::RotateDefault;
+			}
+		}
+	}
+
+	ViewPort::ViewPort(wxWindow*):
 		m_canvas{nullptr},
-		m_isCursorVisible(true),
 		m_cursorMode(CursorShow),
 		m_displayZoom(1.0f),
 		m_imageZoom(1.0f),
 		m_currentPanMonitor(-1),
 		m_isPanning(false),
-		m_resetPan(false),
-		m_parent(parent)
+		m_resetPan(false)
 	{
 		Img::SurfaceFactory(&m_renderTarget);
 	}
@@ -51,33 +64,9 @@ namespace App {
 
 			auto meta = m_image->GetMetadata();
 			if (meta != nullptr) {
-				if (meta->Field[Metadata::FieldIdentifier::Orientation] != nullptr) {
-					switch (meta->Field[Metadata::FieldIdentifier::Orientation]->ToInteger()) {
-					case 1:
-						m_props.MetaAngle = Filter::RotationAngle::RotateDefault;
-						break;
-					case 2:
-						m_props.MetaAngle = Filter::RotationAngle::FlipX;
-						break;
-					case 3:
-						m_props.MetaAngle = Filter::RotationAngle::Rotate180;
-						break;
-					case 4:
-						m_props.MetaAngle = Filter::RotationAngle::FlipY;
-						break;
-					case 5:
-						m_props.MetaAngle = Filter::RotationAngle::Rotate270FlipY;
-						break;
-					case 6:
-						m_props.MetaAngle = Filter::RotationAngle::Rotate90;
-						break;
-					case 7:
-						m_props.MetaAngle = Filter::RotationAngle::Rotate90FlipY;
-						break;
-					case 8:
-						m_props.MetaAngle = Filter::RotationAngle::Rotate270;
-						break;
-					}
+				auto orientation = meta->Field[Metadata::FieldIdentifier::Orientation];
+				if (orientation != nullptr) {
+					m_props.MetaAngle = RotationFromExifOrientation(orientation->ToInteger());
 				}
 			}
 
@@ -136,7 +125,6 @@ namespace App {
 
 	void ViewPort::ActiveCursorMode(const CursorMode m) {
 		m_cursorMode = m;
-		updateCursor();
 	}
 
 	ViewPort::CursorMode ViewPort::ActiveCursorMode() const {
@@ -241,8 +229,6 @@ namespace App {
 	}
 
 	void ViewPort::HandleMouseMove(wxMouseEvent& evt) {
-		updateCursor();
-
 		if (!((MouseStandardEvent(evt, m_mouseConfig)) && m_isPanning == true)) {
 			evt.ResumePropagation(1);
 			evt.Skip();
@@ -293,13 +279,6 @@ namespace App {
 		}
 	}
 
-	void ViewPort::CursorHideCallback() {
-		// TODO: Reimplement cursor hiding
-		/*if (GetForegroundWindow() == Parent()->Handle()) {
-			ShowCursor(false);
-		}*/
-	}
-
 	SizeInt ViewPort::OptimalViewportSize() {
 		return Img::CalculateUnzoomedSize(m_image, m_props.FinalAngle());
 	}
@@ -328,35 +307,7 @@ namespace App {
 		m_pan.ResizeConstraints(ZoomedImageSize());
 		m_pan.ResizeViewport(r.ZoomedSize);
 
-		//UpdateCursor();
-
 		m_canvas->Refresh();
-		/*if (Handle() != 0) {
-			InvalidateRect(Handle(), 0, false);
-		}*/
-	}
-
-	void ViewPort::updateCursor() {
-		m_hideTimer.Destroy();
-
-		// TODO: Reimplement cursor hiding
-		/*switch(m_cursorMode) {
-			case CursorHide:
-				ShowCursor(false);
-				break;
-
-			case CursorShow:
-				ShowCursor(true);
-				break;
-
-			case CursorHideAutomatic:
-				if (MouseCursorPos() != m_oldMousePosition) {
-					ShowCursor(true);
-				}
-
-				m_hideTimer.Create(HideDelay);
-				break;
-		}*/
 	}
 
 	void ViewPort::Brightness(int newLevel) {
@@ -382,15 +333,6 @@ namespace App {
 	int ViewPort::Gamma() const {
 		return m_props.Gamma;
 	}
-
-	/*bool ViewPort::PerformOnDropFiles( const StringVector& files ) {
-		auto parentWindow = dynamic_cast<Win::Window*>(Parent());
-		if (parentWindow == nullptr) {
-			DO_THROW(Err::CriticalError, "Parent window was not a proper window.");
-		}
-
-		return parentWindow->OnDropFiles(files);
-	}*/
 
 	bool ViewPort::SetRenderer( Win::Renderer::Ptr renderer ) {
 		m_renderTarget.SetRenderer(renderer);
@@ -522,7 +464,6 @@ namespace App {
 
 		m_renderTarget.TargetWindow(m_canvas);
 
-		//m_hideTimer.OnTick.connect([&]() { CursorHideCallback(); });
 		m_animationTimer.OnTick.connect([&]() { ImageRefreshCallback(); });
 	}
 

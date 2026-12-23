@@ -1,11 +1,10 @@
 CMAKE_MINIMUM_REQUIRED (VERSION 2.8)
 
-FIND_PACKAGE(wxWidgets COMPONENTS core base gl net REQUIRED)
+FIND_PACKAGE(wxWidgets COMPONENTS core base gl REQUIRED)
 
 SET(
 	ORZ_SRC
 	bitconvert.cpp bitconvert.h
-	boost_folder.cpp boost_folder.h
 	ByteOrder.cpp ByteOrder.h 
 	exception.cpp exception.h
 	fileops.cpp fileops.h
@@ -37,17 +36,23 @@ SET_SOURCE_FILES_PROPERTIES(${CMAKE_CURRENT_SOURCE_DIR}/intl.cpp APPEND PROPERTY
 IF(WIN32)
 	LIST(
 		APPEND ORZ_SRC
+		w32_folder.cpp w32_folder.h
+		w32_folder_iterator.cpp w32_folder_iterator.h
 		Win32/sysinfo_win.cpp
 		Win32/fileops_win.cpp
+		Win32/stream_windows.cpp Win32/stream_windows.h
+		Win32/w32_folder_monitor_rdcw.cpp Win32/w32_folder_monitor_rdcw.h
 	)
 	SET(
 		PlatformLibraries
 		shlwapi
+		ws2_32
 	)
 ELSE()
 	FIND_PACKAGE(GLIB COMPONENTS gio gobject REQUIRED)
 	LIST(
 		APPEND ORZ_SRC
+		boost_folder.cpp boost_folder.h
 		Linux/sysinfo_linux.cpp
 		Linux/linux_folder_monitor.cpp
 		Linux/fileops_linux.cpp
@@ -71,7 +76,9 @@ ADD_CUSTOM_COMMAND(
 		${CMAKE_CURRENT_SOURCE_DIR}/../../Pictus/lang_val.cpp
 	WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../Pictus
 	COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/../../Pictus/lang_convert.py
-	DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../../Pictus/lang_convert.py
+	DEPENDS
+		${CMAKE_CURRENT_SOURCE_DIR}/../../Pictus/lang_convert.py
+		${CMAKE_CURRENT_SOURCE_DIR}/../../Pictus/Res/lang.json
 )
 
 INCLUDE(${wxWidgets_USE_FILE})

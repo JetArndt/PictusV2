@@ -66,7 +66,7 @@ namespace Img {
 
 	Img::Image::Ptr Cacher::Sort(SortMethod method) {
 		std::string currentImageFile;
-		if (m_index > 0 && m_index < m_files.size()) {
+		if (m_index < m_files.size()) {
 			currentImageFile = m_files[m_index].Name();
 		}
 
@@ -79,7 +79,7 @@ namespace Img {
 		case SortMethod::SortDateModified:
 			std::sort(m_files.begin(), m_files.end(), fnSortDateModified());
 			break;
-#ifdef ENABLE_CREATED_TIME
+#ifdef _WIN32
 		case SortMethod::SortDateCreated:
 			std::sort(m_files.begin(), m_files.end(), fnSortDateCreated());
 			break;
@@ -292,14 +292,6 @@ namespace Img {
 		return m_files[m_index].Image();
 	}
 
-	Img::Image::Ptr Cacher::PeekRelative(int delta) {
-		size_t index;
-		if(!PeekRelativeIndex(delta, &index))
-			return Img::Image::Ptr();
-
-		return m_files[index].Image();
-	}
-
 	Img::Image::Ptr Cacher::PeekAt(size_t position) {
 		if (position >= ImageCount())
 		{
@@ -312,10 +304,6 @@ namespace Img {
 	void Cacher::MemoryLimit(size_t limit) {
 		m_decThread->MemoryLimit(limit);
 		apply_priorities();
-	}
-
-	size_t Cacher::AllocatedMemory() {
-		return m_decThread->AllocatedMemory();
 	}
 
 	void Cacher::Stop() {

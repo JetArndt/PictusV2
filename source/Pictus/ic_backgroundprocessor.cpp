@@ -32,10 +32,6 @@ namespace Img {
 		m_workerThread->Terminate();
 	}
 
-	size_t BackgroundProcessor::AllocatedMemory() const {
-		return 0;
-	}
-
 	void BackgroundProcessor::MemoryLimit(size_t limit) {
 		m_workerThread->MemoryLimit(limit);
 		m_workerThread->Update();

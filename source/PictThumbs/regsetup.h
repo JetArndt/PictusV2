@@ -1,8 +1,6 @@
 #ifndef PICTTHUMBS_REGSETUP_H
 #define PICTTHUMBS_REGSETUP_H
 
-#include "illa/codecmgr.h"
-
 #include <string>
 
 #include <windows.h>

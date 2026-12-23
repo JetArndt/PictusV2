@@ -12,6 +12,8 @@
 
 #include "getevent.h"
 #include "viewer.h"
+#include "viewer_status.h"
+#include "theme.h"
 
 #include "config.h"
 
@@ -21,16 +23,13 @@
 #include "clipboard.h"
 #include "filemanager.h"
 
-#include <boost/date_time/c_local_time_adjustor.hpp>
-#include <boost/filesystem.hpp>
-#include <boost/format.hpp>
-#include <boost/scoped_array.hpp>
+#include <filesystem>
 #include <wx/display.h>
 #include <wx/msgdlg.h>
 #include <wx/filedlg.h>
 #include <wx/clipbrd.h>
 
-const wchar_t* App::Viewer::AppTitle = L"Pictus";
+const wchar_t* App::Viewer::AppTitle = L"Pictus V2";
 
 wxDEFINE_EVENT(ImageLoadEvent, wxCommandEvent);
 wxDEFINE_EVENT(FolderEvent, wxCommandEvent);
@@ -40,6 +39,27 @@ namespace App {
 	using namespace Intl;
 
 	using namespace Geom;
+
+	namespace {
+		PointInt ClampTopLeftToRect(const PointInt& position, const RectInt& bounds, const SizeInt& size) {
+			PointInt result = position;
+			if ((result.X + size.Width) > bounds.Right()) {
+				result.X = bounds.Right() - size.Width;
+			}
+			else if (result.X < bounds.Left()) {
+				result.X = bounds.Left();
+			}
+
+			if ((result.Y + size.Height) > bounds.Bottom()) {
+				result.Y = bounds.Bottom() - size.Height;
+			}
+			else if (result.Y < bounds.Top()) {
+				result.Y = bounds.Top();
+			}
+
+			return result;
+		}
+	}
 
 	wxBEGIN_EVENT_TABLE(Viewer, wxFrame)
 		EVT_LEFT_DOWN(Viewer::OnMouseStandardEvent)
@@ -97,6 +117,7 @@ namespace App {
 		{
 			m_normalRect = wxToRect(GetRect());
 		}
+		m_composition.UpdateBounds();
 
 		e.Skip();
 	}
@@ -140,6 +161,8 @@ namespace App {
 				Show(true);
 			}
 		}
+
+		ScheduleWorkingSetTrim();
 	}
 
 	Viewer::Viewer(Img::CodecFactoryStore* cfs, const Reg::Settings& cfg):
@@ -149,7 +172,7 @@ namespace App {
 		m_viewPort{ this },
 		m_statusBar{ nullptr },
 		m_codecs{ cfs },
-		m_dropTarget{ nullptr },
+		m_dropTarget{ this },
 		m_cfg( cfg ),
 		m_userInitiatedMove{ true }
 	{
@@ -221,16 +244,39 @@ namespace App {
 			winPos = { x, y };
 		}
 
-		Create(nullptr, -1, L"Pictus", winPos, winSize, wxDEFAULT_FRAME_STYLE);
+		Create(nullptr, -1, L"Pictus V2", winPos, winSize, wxDEFAULT_FRAME_STYLE);
 	}
 
 
 	bool Viewer::Init(const std::string params)
 	{
-		m_dropTarget = new DropTarget(this);
 		m_normalRect = wxToRect(GetRect());
 
 		Bind(wxEVT_CLOSE_WINDOW, [&](wxCloseEvent& evt) { PerformOnClose(); evt.Skip(); });
+		m_trimTimer.OnTick.connect([this]() {
+			Win::TrimWorkingSet();
+			m_trimTimer.Destroy();
+		});
+		Bind(wxEVT_SHOW, [this](wxShowEvent& evt) {
+			if (evt.IsShown()) {
+				ApplyComposition();
+				CallAfter([this]() { ApplyComposition(); });
+			}
+			else {
+				m_composition.SetVisible(false);
+			}
+			evt.Skip();
+		});
+		Bind(wxEVT_ICONIZE, [this](wxIconizeEvent& evt) {
+			m_composition.SetVisible(IsShown() && !evt.IsIconized());
+			evt.Skip();
+		});
+		Bind(wxEVT_ACTIVATE, [this](wxActivateEvent& evt) {
+			if (evt.GetActive()) {
+				ApplyComposition();
+			}
+			evt.Skip();
+		});
 
 		ViewportBuilder b;
 		b.BuildViewport(m_viewPort, this, m_cfg);
@@ -295,7 +341,10 @@ namespace App {
 
 		SetImageLocation(params);
 
-		SetDropTarget(m_dropTarget);
+		SetDropTarget(&m_dropTarget);
+
+		Win::ApplyTheme(this);
+		ScheduleWorkingSetTrim();
 
 		return true;
 	}
@@ -343,6 +392,7 @@ namespace App {
 			AnchorTL(PositionScreen());
 			AnchorCenter(PositionScreen() + RoundCast(wxToSize(GetSize()) * 0.5f));
 		}
+		m_composition.UpdateBounds();
 	}
 
 	void Viewer::AnchorTL(const PointInt& pt) {
@@ -390,8 +440,8 @@ namespace App {
 		}
 
 		Img::Image::Ptr image(m_viewPort.Image());
-		m_statusBar->SetStatusText(UII_LoadProgress(image), StatusProgress);
-		m_statusBar->SetStatusText(UII_ImageResolution(image), StatusResolution);
+		m_statusBar->SetStatusText(ViewerStatus::FormatLoadProgress(image.get()), StatusProgress);
+		m_statusBar->SetStatusText(ViewerStatus::FormatImageResolution(image.get()), StatusResolution);
 		SetTitle(wxString::FromUTF8(((image ? IO::GetFile(m_cacher.CurrentImageFilename()) + " - ":"") + WStringToUTF8(AppTitle)).c_str()));
 
 		if (image == nullptr) {
@@ -403,7 +453,7 @@ namespace App {
 		{
 			m_statusBar->SetStatusText(IO::GetFile(m_cacher.CurrentImageFilename()), StatusName);
 			m_statusBar->SetStatusText(ToAString(m_cacher.CurrentImageIndex() + 1) + "\\" + ToAString(m_cacher.ImageCount()), StatusPosition);
-			m_statusBar->SetStatusText(UII_MemoryUsage(m_cacher.CurrentImageFileSize()), StatusFileSize);
+			m_statusBar->SetStatusText(ViewerStatus::FormatMemoryUsage(m_cacher.CurrentImageFileSize()), StatusFileSize);
 
 			if (image->IsHeaderInformationValid() == false && image->IsFinished())
 			{
@@ -412,66 +462,21 @@ namespace App {
 			else
 			{
 				m_statusBar->SetStatusText(ToAString(RoundCast(m_viewPort.ZoomLevel() * 100.0f)) + "%", StatusZoom);
-				m_statusBar->SetStatusText(UII_LastModified(m_cacher.CurrentImageLastModifiedDate()), StatusLastModified);
+				m_statusBar->SetStatusText(ViewerStatus::FormatLastModified(m_cacher.CurrentImageLastModifiedDate()), StatusLastModified);
 			}
 		}
-	}
-
-	std::string Viewer::UII_MemoryUsage(FileInt size) {
-		FileInt alloc = size * FileSizeDivider;
-		FileInt kbSize = alloc >> 10;
-		FileInt mbSize = kbSize >> 10;
-		FileInt gbSize = mbSize >> 10;
-
-		if (gbSize > FileSizeDivider) {
-			return ToAString(gbSize / (float)FileSizeDivider) + " " + GetString(SIDUnitGB);
-		}
-		else if (mbSize > FileSizeDivider) {
-			return ToAString(mbSize / (float)FileSizeDivider) + " " + GetString(SIDUnitMB);
-		}
-		else if (kbSize > FileSizeDivider) {
-			return ToAString(kbSize / (float)FileSizeDivider) + " " + GetString(SIDUnitKB);
-		}
-		else {
-			return ToAString(alloc / (float)FileSizeDivider) + " " + GetString(SIDUnitB);
-		}
-	}
-
-	std::string Viewer::UII_LoadProgress(Img::Image::Ptr image) {
-		if (image == nullptr || (image->IsHeaderInformationValid() == false && image->IsFinished())) {
-			return "";
-		}
-
-		if (image->IsFinished()) {
-			return (boost::format(GetString(SIDStatusbarLoadTime)) % ToAString(image->LoadTime() / 1000.0f)).str();
-		}
-
-		return GetString(SIDStatusbarLoading);
-	}
-
-	std::string Viewer::UII_ImageResolution(Img::Image::Ptr image) {
-		if(!image || (image->IsHeaderInformationValid() == false && image->IsFinished()))
-			return "";
-
-		SizeInt sz = image->GetTransformedSize();
-		if(IsPositive(sz))
-			return ToAString(sz.Width) + "x" + ToAString(sz.Height);
-
-		return "";
 	}
 
 	void Viewer::ZoomIn() {
 		m_viewPort.ZoomIn();
 		m_contextMenu.Zoomed(std::fabs(m_viewPort.ZoomLevel() - 1.0f) < std::numeric_limits<float>::epsilon());
 		ImageChanged();
-		UpdateImageInformation();
 	}
 
 	void Viewer::ZoomOut() {
 		m_viewPort.ZoomOut();
 		m_contextMenu.Zoomed(std::fabs(m_viewPort.ZoomLevel() - 1.0) < std::numeric_limits<float>::epsilon());
 		ImageChanged();
-		UpdateImageInformation();
 	}
 
 	void Viewer::ZoomToggleFullSizeDefaultZoom() {
@@ -545,6 +550,8 @@ namespace App {
 			m_viewPort.ActiveCursorMode(ViewPort::CursorShow);
 			m_userInitiatedMove = true;
 		}
+
+		ApplyComposition();
 
 		// Make sure that the settings and adjust dialogs are on top (if running)
 		InitDialogs();
@@ -633,17 +640,22 @@ namespace App {
 		auto old_name(m_cacher.CurrentImageFilename());
 		auto extension = IO::GetExtension(old_name);
 
-		auto ren = new Rename(this, IO::GetTitle(old_name));
+		Rename ren(this, IO::GetTitle(old_name));
 
-		if (ren->ShowModal())
+		if (ren.ShowModal())
 		{
-			auto new_name = IO::GetPath(old_name) + ren->Name() + "." + extension;
+			auto new_name = IO::GetPath(old_name) + ren.Name() + "." + extension;
 			auto reader = m_cacher.CurrentImageFileReader();
 			if (reader == nullptr) {
 				return;
 			}
 
-			auto resulting_name = dynamic_cast<IO::StreamFile*>(reader->GetStream())->Rename(new_name, this);
+			auto* stream = dynamic_cast<IO::StreamFile*>(reader->GetStream());
+			if (stream == nullptr) {
+				return;
+			}
+
+			auto resulting_name = stream->Rename(new_name, this);
 			m_cacher.RenamedImage(old_name, resulting_name);
 
 			UpdateImageInformation();
@@ -672,8 +684,8 @@ namespace App {
 			return;
 		}
 
-		auto f = dynamic_cast<IO::StreamFile*>(reader->GetStream());
-		if (f->Delete((op == RemoveRecycle), this))
+		auto* stream = dynamic_cast<IO::StreamFile*>(reader->GetStream());
+		if (stream != nullptr && stream->Delete((op == RemoveRecycle), this))
 		{
 			ActiveImage(m_cacher.RemoveCurrentImage());
 		}
@@ -752,10 +764,15 @@ namespace App {
 	}
 
 	void Viewer::UpdateMemoryLimits() {
-		if (m_cfg.Cache.DoAutoMemoryLimit)
-			m_cacher.MemoryLimit(Sys::Info::TotalPhysicalMemory() / 16);
-		else
+		if (m_cfg.Cache.DoAutoMemoryLimit) {
+			// Keep the decoded-image cache small so the whole viewer stays lightweight.
+			const size_t maxAutoCacheBytes = static_cast<size_t>(8) * 1024 * 1024;
+			const size_t autoLimit = std::min<size_t>(Sys::Info::TotalPhysicalMemory() / 32, maxAutoCacheBytes);
+			m_cacher.MemoryLimit(autoLimit);
+		}
+		else {
 			m_cacher.MemoryLimit(m_cfg.Cache.ManualMemoryLimit * 1024 * 1024);
+		}
 	}
 
 	void Viewer::ImageChanged() {
@@ -777,9 +794,7 @@ namespace App {
 				if (m_viewPort.ZoomMode() == App::ZoomFitImage) {
 					// The image should _also_ be resized to fit some way.
 					// Make the viewer as large as possible (and needed).
-					//const RectInt& rtDesktop = Win::FindMonitorAt(PositionScreen())->WorkArea();
-					wxDisplay display(DisplayFromPointFallback(PositionScreen()));
-					auto rtDesktop = wxToRect(display.GetClientArea());
+					auto rtDesktop = DesktopRect();
 
 					float xratio = static_cast<float>(rtDesktop.Width() - windowEdges.Width) / imageSize.Width;
 					float yratio = static_cast<float>(rtDesktop.Height() - windowEdges.Height) / imageSize.Height;
@@ -801,8 +816,7 @@ namespace App {
 	}
 
 	App::PointInt Viewer::calculateWindowTopLeft(ResizePositionMethod method, const SizeInt &newSize ) {
-		wxDisplay display(DisplayFromPointFallback(PositionScreen()));
-		auto rtDesktop = wxToRect(display.GetClientArea());
+		auto rtDesktop = DesktopRect();
 
 		switch (method) {
 		case ResizePositionMethod::PositionToScreen:
@@ -810,43 +824,15 @@ namespace App {
 
 		case ResizePositionMethod::PositionToCurrent:
 			{
-				auto pt = AnchorCenter() + RoundCast(newSize * -0.5f);
-				if ((pt.X + newSize.Width) > rtDesktop.Right()) {
-					pt.X = rtDesktop.Right() - newSize.Width;
-				}
-				else if (pt.X < rtDesktop.Left()) {
-					pt.X = rtDesktop.Left();
-				}
-
-				if (pt.Y + newSize.Height > rtDesktop.Bottom()) {
-					pt.Y = rtDesktop.Bottom() - newSize.Height;
-				}
-				else if (pt.Y < rtDesktop.Top()) {
-					pt.Y = rtDesktop.Top();
-				}
-
+				auto pt = ClampTopLeftToRect(AnchorCenter() + RoundCast(newSize * -0.5f), rtDesktop, newSize);
 				AnchorTL(pt);
-
 				return pt;
 			}
 
 		case ResizePositionMethod::PositionNothing:
 			{
-				// Cap to screen
-				PointInt pt = AnchorTL();
-
-				if ((pt.X + newSize.Width) > rtDesktop.Right())
-					pt.X=rtDesktop.Right()-newSize.Width;
-				else if (pt.X < rtDesktop.Left())
-					pt.X = rtDesktop.Left();
-
-				if ((pt.Y + newSize.Height) > rtDesktop.Bottom())
-					pt.Y=rtDesktop.Bottom()-newSize.Height;
-				else if (pt.Y < rtDesktop.Top())
-					pt.Y=rtDesktop.Top();
-
+				auto pt = ClampTopLeftToRect(AnchorTL(), rtDesktop, newSize);
 				AnchorCenter(pt + RoundCast(newSize * 0.5f));
-
 				return pt;
 			}
 
@@ -856,8 +842,7 @@ namespace App {
 	}
 
 	SizeInt Viewer::calculateImageSize( ResizeBehaviour mode, float xratio, float yratio, const SizeInt &imageSize, const SizeInt &windowEdges ) {
-		wxDisplay display(DisplayFromPointFallback(PositionScreen()));
-		auto rtDesktop = wxToRect(display.GetClientArea());
+		auto rtDesktop = DesktopRect();
 
 		// The image is larger than the desktop. The image is not supposed
 		// to be downscaled so fill the screen.
@@ -874,27 +859,11 @@ namespace App {
 	}
 
 	SizeInt Viewer::calculateCappedImageSize( const SizeInt& imageSize, const SizeInt &windowEdges ) {
-		wxDisplay display(DisplayFromPointFallback(PositionScreen()));
-		auto rtDesktop = wxToRect(display.GetClientArea());
+		auto rtDesktop = DesktopRect();
 
 		return SizeInt(
 			std::max<int>(MinWindowWidth,  std::min<int>(rtDesktop.Width(), imageSize.Width + windowEdges.Width)),
 			std::max<int>(MinWindowHeight,	std::min<int>(rtDesktop.Height(),imageSize.Height + windowEdges.Height)));
-	}
-
-	std::string Viewer::UII_LastModified(std::time_t date) {
-		std::stringstream ss;
-		if (date != 0)
-		{
-			typedef boost::date_time::c_local_adjustor<boost::posix_time::ptime> local_adj;
-			auto pt = boost::posix_time::from_time_t(date);
-			auto localdate = local_adj::utc_to_local(pt);
-
-			auto* f = new boost::posix_time::time_facet("%Y-%m-%d %H:%M");
-			ss.imbue(std::locale(std::locale(), f));
-			ss << localdate;
-		}
-		return ss.str();
 	}
 
 	void Viewer::AdjustChange(int brightness, int contrast, int gamma) {
@@ -913,18 +882,18 @@ namespace App {
 	}
 
 	void Viewer::SetImageLocation(std::string path) {
-		auto fixedPath = boost::filesystem::path(path);
+		auto fixedPath = std::filesystem::u8path(path);
 		if (IO::DoPathExist(path))
 		{
-			fixedPath += boost::filesystem::path::preferred_separator;
+			fixedPath += std::filesystem::path::preferred_separator;
 		}
-		else if (IO::DoFileExist(fixedPath.string()) == false)
+		else if (IO::DoFileExist(fixedPath.u8string()) == false)
 		{
 			return;
 		}
 
 		m_folderMonitor.Close();
-		if (m_folder.Path(IO::GetPath(fixedPath.string())) == false)
+		if (m_folder.Path(IO::GetPath(fixedPath.u8string())) == false)
 		{
 			return;
 		}
@@ -989,7 +958,15 @@ namespace App {
 		m_viewPort.Refresh();
 
 		AlwaysOnTop(m_cfg.View.AlwaysOnTop);
+		Win::ApplyAppTheme(m_cfg.View.DarkMode);
 		ImageChanged();
+		ScheduleWorkingSetTrim();
+	}
+
+	void Viewer::ScheduleWorkingSetTrim()
+	{
+		m_trimTimer.Destroy();
+		m_trimTimer.Create(200);
 	}
 
 	void Viewer::UpdateViewportConfig()
@@ -999,7 +976,14 @@ namespace App {
 		m_viewPort.ResizeBehaviour(m_cfg.View.ResizeBehaviour);
 		m_viewPort.ResetPan(m_cfg.View.ResetPan);
 		m_viewPort.MouseConfig(m_cfg.Mouse);
-		m_viewPort.BackgroundColor(m_cfg.Render.BackgroundColor);
+		m_viewPort.BackgroundColor(m_cfg.Render.EffectiveBackgroundColor());
+		ApplyComposition();
+	}
+
+	void Viewer::ApplyComposition()
+	{
+		m_composition.Apply(this, m_cfg.Render);
+		m_composition.SetVisible(IsShown() && !IsIconized());
 	}
 
 	Geom::PointInt Viewer::PositionScreen()
@@ -1007,10 +991,10 @@ namespace App {
 		return Win::wxToPoint(GetPosition());
 	}
 
-	Geom::PointInt Viewer::CenterPositionScreen()
+	Geom::RectInt Viewer::DesktopRect()
 	{
-		auto rect = wxToRect(GetScreenRect());
-		return { rect.Left() + rect.Width() / 2, rect.Top() + rect.Height() / 2 };
+		wxDisplay display(DisplayFromPointFallback(PositionScreen()));
+		return wxToRect(display.GetClientArea());
 	}
 
 	Geom::RectInt Viewer::ClientRect()
@@ -1031,6 +1015,7 @@ namespace App {
 			style &= ~(wxSTAY_ON_TOP);
 		}
 		SetWindowStyleFlag(style);
+		ApplyComposition();
 	}
 
 	unsigned int Viewer::DisplayFromPointFallback(Geom::PointInt position)

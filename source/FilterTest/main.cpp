@@ -3,8 +3,17 @@
 #include <orz/logger.h>
 #include <orz/stopwatch.h>
 #include <orz/types.h>
-#include <boost/locale.hpp>
+#include <cctype>
 #include <random>
+
+namespace {
+	std::string ToLowerAscii(std::string value) {
+		for (char& ch : value) {
+			ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+		}
+		return value;
+	}
+}
 
 using Filter::FilterBuffer;
 using namespace Geom;
@@ -143,10 +152,8 @@ struct TestBlendSolid {
 
 int realMain(std::string testToRun, std::string format)
 {
-	std::locale::global(boost::locale::generator().generate(""));
-
-	testToRun = boost::locale::to_lower(testToRun);
-	format = boost::locale::to_lower(format);
+	testToRun = ToLowerAscii(testToRun);
+	format = ToLowerAscii(format);
 
 	Img::Format fmt = Img::Format::Undefined;
 	if (format == "xrgb8888")		fmt = Img::Format::XRGB8888;

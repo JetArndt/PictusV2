@@ -9,6 +9,7 @@
 #include "dlg_about.h"
 #include "dlg_keyboard.h"
 #include "wintypes.h"
+#include "theme.h"
 
 #include "settings_layout.h"
 
@@ -89,6 +90,7 @@ namespace App
 		topSizer->Add(buttonSizer, wxSizerFlags(0).Border(wxALL, 10).Right());
 
 		SetSizer(topSizer);
+		Win::ApplyTheme(this);
 	}
 
 

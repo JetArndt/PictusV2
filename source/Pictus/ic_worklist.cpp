@@ -47,11 +47,24 @@ namespace Img {
 		size_t currUsed = 0;
 
 		for(auto& p: m_workPackages) {
-			if(SuitableWorkPackage(p, currUsed, fastPass)) {
+			if (p.Loader == nullptr) {
+				continue;
+			}
+			if (p.Operation() == WODone) {
+				currUsed += p.MemoryUsage();
+				continue;
+			}
+			if (p.Loader->GetState() == LoadStateUnprocessed) {
 				*package = p;
 				return true;
 			}
-			else currUsed +=  p.MemoryUsage();
+			if (SuitableWorkPackage(p, currUsed, fastPass)) {
+				*package = p;
+				return true;
+			}
+			if (p.Loader->GetState() >= LoadStateHeader) {
+				currUsed += p.MemoryUsage();
+			}
 		}
 		return false;
 	}
@@ -81,10 +94,10 @@ namespace Img {
 	bool WorkList::SuitableWorkPackage(const WorkPackage& p, size_t currUsed, bool fastPass) {
 		if(p.Operation() != WOLoadImage) return false;
 		if(p.Loader->GetState() == LoadStateUnprocessed)
-			return true;
-		if(currUsed == 0) return true; // Always attempt to load at least ONE image.
+			return true; // Header pass only; requires no surface allocation.
+		if(currUsed == 0) return true; // Always allow the first/current image to load.
 		if(fastPass && !p.FastPass()) return false;
-		if(currUsed + p.MemoryUsage() < m_memoryLimit) return true;
+		if(currUsed + p.MemoryUsage() <= m_memoryLimit) return true;
 		return false;
 	}
 

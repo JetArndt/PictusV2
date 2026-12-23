@@ -1,5 +1,4 @@
 #include "regsetup.h"
-#include "codecsetup.h"
 #include "dllmain.h"
 #include "regutils.h"
 #include "orz/logger.h"

@@ -2,21 +2,24 @@
 #define ORZ_BOOST_FOLDER_H
 
 #include "folder_types.h"
+#include <filesystem>
 #include <mutex>
-#include <boost/filesystem.hpp>
 
 namespace IO {
-	class BoostFolder:boost::noncopyable {
+	class BoostFolder {
 	public:
+		BoostFolder() = default;
+		BoostFolder(const BoostFolder&) = delete;
+		BoostFolder& operator=(const BoostFolder&) = delete;
+
 		bool Path(const std::string& filename);
 		std::string Path() const;
 
-		boost::filesystem::directory_iterator CreateIterator() const;
+		std::filesystem::directory_iterator CreateIterator() const;
 		IO::FileList CurrentContents() const;
 
 	private:
 		mutable std::mutex m_mxCall;
-		FileList m_content;
 		std::string m_path;
 	};
 

@@ -13,6 +13,7 @@
 #include "viewport.h"
 
 #include "wallpaper.h"
+#include "window_composition.h"
 
 #include "illa/codecmgr.h"
 #include "appreg.h"
@@ -53,7 +54,6 @@ namespace App {
 			KeyPanSize = 100,
 			MinWindowWidth = 180,
 			MinWindowHeight	= 180,
-			FileSizeDivider = 10,
 			ShiftSkipLength = 5,
 		};
 
@@ -98,6 +98,8 @@ namespace App {
 		void SettingsChanged();
 
 		void UpdateViewportConfig();
+		void ApplyComposition();
+		void ScheduleWorkingSetTrim();
 
 		void Sort(Img::Cacher::SortMethod m);
 
@@ -107,11 +109,6 @@ namespace App {
 
 		//bool PerformOnCopyData(const COPYDATASTRUCT* pcds);
 		void UpdateImageInformation();
-
-		std::string UII_MemoryUsage(FileInt size);
-		std::string UII_LoadProgress(Img::Image::Ptr image);
-		std::string UII_ImageResolution(Img::Image::Ptr image);
-		std::string UII_LastModified(std::time_t date);
 
 		void ZoomIn();
 		void ZoomOut();
@@ -206,6 +203,8 @@ namespace App {
 		std::shared_ptr<Adjust> m_adjust;
 
 		ViewPort m_viewPort;
+		Win::WindowComposition m_composition;
+		Win::Timer m_trimTimer;
 
 		wxStatusBar* m_statusBar;
 
@@ -220,7 +219,7 @@ namespace App {
 
 		ViewerContextMenu m_contextMenu;
 		ViewerKeyboard m_keys;
-		DropTarget* m_dropTarget;
+		DropTarget m_dropTarget;
 
 		typedef ActionMapParam<MouseAction, Win::MouseEvent> MouseActionMap;
 		MouseActionMap m_mouseMap;
@@ -230,7 +229,7 @@ namespace App {
 		Reg::Settings m_cfg;
 
 		Geom::PointInt PositionScreen();
-		Geom::PointInt CenterPositionScreen();
+		Geom::RectInt DesktopRect();
 		Geom::RectInt ClientRect();
 		void AlwaysOnTop(bool doAlwaysOnTop);
 

@@ -18,11 +18,6 @@
 namespace App {
 	class ViewPort {
 	public:
-		enum {
-			HideDelay = 1000,
-			//HideTimer = 0,
-		};
-
 		static const wchar_t* ClassName;
 
 		enum CursorMode {
@@ -113,15 +108,10 @@ namespace App {
 
 		void ZoomSet(const ZoomStrategy::Result& r);
 
-		void CursorHideCallback();
-
-		void updateCursor();
-
 		void ZoomUpdated();
 		Filter::Mode ActiveFilterMode() const;
 
 		void setSurface();
-		Win::Timer m_hideTimer;
 		Win::Timer m_animationTimer;
 		Win::WinRenderTarget m_renderTarget;
 		Reg::MouseSettings m_mouseConfig;
@@ -129,16 +119,10 @@ namespace App {
 		Geom::PointInt m_oldMousePosition;
 		ViewPan m_pan;
 
-		//HWND m_hParent;
-
-		//HWND m_hOldParent;
-		bool m_isCursorVisible;
 		CursorMode m_cursorMode = CursorShow;
-		//RECT m_oldSize;
 		Img::Image::Ptr m_image;
 
 		Img::Properties m_props;
-
 
 		ZoomStrategy m_zoom;
 		float m_displayZoom = 1.0f;
@@ -148,7 +132,6 @@ namespace App {
 		bool m_isPanning = false;
 		bool m_resetPan = false;
 		Filter::Mode m_magFilter = Filter::Mode::Undefined, m_minFilter = Filter::Mode::Undefined;
-		wxWindow* m_parent = nullptr;
 	};
 }
 

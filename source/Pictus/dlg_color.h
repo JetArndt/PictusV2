@@ -6,6 +6,7 @@
 #include "cnt_color_rgb.h"
 #include "cnt_colorpick.h"
 #include "cnt_colorpreview.h"
+#include <wx/radiobox.h>
 #include <wx/slider.h>
 
 namespace App
@@ -25,8 +26,10 @@ namespace App
 		void OnColorPicker(wxCommandEvent& evt);
 		void OnRgb(wxCommandEvent& evt);
 		void OnHls(wxCommandEvent& evt);
+		void OnModeChanged(wxCommandEvent& evt);
 
 		void UpdateControls();
+		void UpdateModeControls();
 
 	private:
 		ControlColorPicker* m_colorPicker;
@@ -35,13 +38,15 @@ namespace App
 
 		ControlColorRgb* m_rgb;
 		ControlColorHls* m_hls;
+		wxRadioBox* m_mode;
 
 		enum
 		{
 			SaturationId = wxID_HIGHEST + 1,
 			ColorPickerId,
 			RgbId,
-			HlsId
+			HlsId,
+			ModeId
 		};
 
 		DECLARE_EVENT_TABLE()

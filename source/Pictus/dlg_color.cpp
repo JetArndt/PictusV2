@@ -14,6 +14,7 @@ namespace App
 		EVT_COMMAND(ColorPickerId, COLOR_CHANGED, SetColor::OnColorPicker)
 		EVT_COMMAND(HlsId, COLOR_CHANGED_HLS, SetColor::OnHls)
 		EVT_COMMAND(RgbId, COLOR_CHANGED_RGB, SetColor::OnRgb)
+		EVT_RADIOBOX(ModeId, SetColor::OnModeChanged)
 	END_EVENT_TABLE()
 
 	bool SetColor::IsRootPage() const
@@ -30,6 +31,13 @@ namespace App
 		App::SettingsPage{parent}
 	{
 		auto topSizer = new wxBoxSizer(wxVERTICAL);
+
+		wxArrayString modes;
+		modes.Add(Win::GetStringWx(SIDSettingsBackgroundColorSolid));
+		modes.Add(Win::GetStringWx(SIDSettingsBackgroundColorSeeThrough));
+		modes.Add(Win::GetStringWx(SIDSettingsBackgroundColorGlass));
+		m_mode = new wxRadioBox(this, ModeId, Win::GetStringWx(SIDSettingsBackgroundColorMode), wxDefaultPosition, wxDefaultSize, modes, 3, wxRA_SPECIFY_COLS);
+		topSizer->Add(m_mode, wxSizerFlags(0).Expand().Border(wxBOTTOM, GetPadding()));
 
 		auto pickerPart = new wxBoxSizer(wxHORIZONTAL);
 		m_colorPicker = new ControlColorPicker(this, ColorPickerId, {0, 0}, {256, 256});
@@ -63,12 +71,16 @@ namespace App
 
 	void SetColor::PerformUpdateFromSettings(const Reg::Settings &settings)
 	{
+		m_mode->SetSelection(static_cast<int>(settings.Render.Mode));
 		m_colorPicker->SetRgb(settings.Render.BackgroundColor);
+		UpdateControls();
+		UpdateModeControls();
 	}
 
 
 	void SetColor::onWriteSettings(Reg::Settings &settings)
 	{
+		settings.Render.Mode = static_cast<Reg::BackgroundMode>(m_mode->GetSelection());
 		settings.Render.BackgroundColor = m_colorPicker->GetRgb();
 	}
 
@@ -93,6 +105,21 @@ namespace App
 	void SetColor::OnHls(wxCommandEvent &evt)
 	{
 		m_colorPicker->SetHls(m_hls->GetHls());
+	}
+
+	void SetColor::OnModeChanged(wxCommandEvent& evt)
+	{
+		UpdateModeControls();
+	}
+
+	void SetColor::UpdateModeControls()
+	{
+		const bool enableColor = m_mode->GetSelection() != static_cast<int>(Reg::BackgroundMode::SeeThrough);
+		m_colorPicker->Enable(enableColor);
+		m_saturation->Enable(enableColor);
+		m_rgb->Enable(enableColor);
+		m_hls->Enable(enableColor);
+		m_previewPanel->Enable(enableColor);
 	}
 
 	void SetColor::UpdateControls()

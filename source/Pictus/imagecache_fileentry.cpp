@@ -1,42 +1,59 @@
 #include "imagecache_fileentry.h"
 #include "orz/types.h"
 
-#ifdef ENABLE_CREATED_TIME
-#include <windows.h>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
 #endif
-
-#include <boost/filesystem.hpp>
+#include <windows.h>
+#else
+#include <chrono>
+#include <filesystem>
+#endif
 
 namespace Img {
 	namespace Internal {
-#ifdef ENABLE_CREATED_TIME
-		FileInt ToFileInt(const FILETIME& ft)
+#ifdef _WIN32
+		std::time_t FileTimeToUnixTime(const FILETIME& ft)
 		{
-			FileInt result = ft.dwHighDateTime;
-			result <<= 32;
-			return result + ft.dwLowDateTime;
+			if (ft.dwLowDateTime == 0 && ft.dwHighDateTime == 0) {
+				return 0;
+			}
+			const uint64_t ticks = (static_cast<uint64_t>(ft.dwHighDateTime) << 32) | ft.dwLowDateTime;
+			const uint64_t unixEpochTicks = 116444736000000000ULL;
+			if (ticks <= unixEpochTicks) {
+				return 0;
+			}
+			return static_cast<std::time_t>((ticks - unixEpochTicks) / 10000000ULL);
 		}
 #endif
 		void FileEntry::QueryFile()
 		{
 			if (m_hasQueriedFile == false)
 			{
-#ifdef ENABLE_CREATED_TIME
+#ifdef _WIN32
 				WIN32_FILE_ATTRIBUTE_DATA ad;
-				if (GetFileAttributesEx(UTF8ToWString(m_fullname).c_str(), GetFileExInfoStandard, &ad) == 0)
+				if (GetFileAttributesExW(UTF8ToWString(m_fullname).c_str(), GetFileExInfoStandard, &ad) == 0)
 				{
 					return;
 				}
+				m_dateCreate = FileTimeToUnixTime(ad.ftCreationTime);
+				m_dateModified = FileTimeToUnixTime(ad.ftLastWriteTime);
+				m_fileSize = (static_cast<uintmax_t>(ad.nFileSizeHigh) << 32) | ad.nFileSizeLow;
+#else
+				std::error_code error;
+				auto path = std::filesystem::u8path(m_fullname);
+				auto writeTime = std::filesystem::last_write_time(path, error);
+				if (error) {
+					return;
+				}
+				auto systemTime = std::chrono::system_clock::now() + (writeTime - std::filesystem::file_time_type::clock::now());
+				m_dateModified = std::chrono::system_clock::to_time_t(systemTime);
+				m_fileSize = std::filesystem::file_size(path, error);
+				if (error) {
+					return;
+				}
 #endif
-				auto path = boost::filesystem::path(m_fullname);
-
-#ifdef ENABLE_CREATED_TIME
-				// Boost doesn't seem to supply a way to query creation time of files, so we need WinAPI for that
-				m_dateCreate = ToFileInt(ad.ftCreationTime);
-#endif
-
-				m_dateModified = boost::filesystem::last_write_time(path);
-				m_fileSize = boost::filesystem::file_size(path);
 
 				m_hasQueriedFile = true;
 			}
@@ -47,7 +64,7 @@ namespace Img {
 			return m_dateModified;
 		}
 
-#ifdef ENABLE_CREATED_TIME
+#ifdef _WIN32
 		std::time_t FileEntry::DateCreated() {
 			QueryFile();
 			return m_dateCreate;

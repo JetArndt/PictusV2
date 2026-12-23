@@ -1,6 +1,32 @@
 #include "filter_int.h"
+#include "orz/exception.h"
+
+#include <algorithm>
 
 namespace Filter {
+	void ValidateBuffers(const FilterBuffer& source, const FilterBuffer& dest) {
+		if (source.BufferData == nullptr || dest.BufferData == nullptr) {
+			DO_THROW(Err::InvalidParam, "Null buffer not allowed.");
+		}
+	}
+
+	Geom::RectInt ClipRegionToBuffers(const Geom::RectInt& sourceRegion, const Geom::PointInt& destPos, const FilterBuffer& source, const FilterBuffer& dest) {
+		int y1 = std::max(0, sourceRegion.Top());
+		int y2 = std::min(source.Dimensions.Height, sourceRegion.Bottom());
+		int x1 = std::max(0, sourceRegion.Left());
+		int x2 = std::min(source.Dimensions.Width, sourceRegion.Right());
+
+		if ((x2 + destPos.X) > dest.Dimensions.Width) {
+			x2 = dest.Dimensions.Width - destPos.X;
+		}
+
+		if ((y2 + destPos.Y) > dest.Dimensions.Height) {
+			y2 = dest.Dimensions.Height - destPos.Y;
+		}
+
+		return Geom::RectInt(Geom::PointInt(x1, y1), Geom::PointInt(x2, y2));
+	}
+
 	int crop_value(int value, float zoom, int cap) {
 		if (static_cast<int>(0.5f + value / zoom) > cap)
 			return static_cast<int>(0.5f + cap * zoom);

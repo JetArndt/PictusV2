@@ -20,6 +20,8 @@ namespace App
 
 		wxCheckBox *m_showStatusBar;
 		wxCheckBox *m_alwaysOnTop;
+		wxCheckBox *m_darkMode;
+		wxCheckBox *m_blackBackground;
 	};
 }
 

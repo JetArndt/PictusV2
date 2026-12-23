@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="Settings">
@@ -122,6 +122,9 @@
     <ClCompile Include="viewer.cpp">
       <Filter>Viewer</Filter>
     </ClCompile>
+    <ClCompile Include="viewer_status.cpp">
+      <Filter>Viewer</Filter>
+    </ClCompile>
     <ClCompile Include="viewer_contextmenu.cpp">
       <Filter>Viewer</Filter>
     </ClCompile>
@@ -133,6 +136,9 @@
     </ClCompile>
     <ClCompile Include="viewport.cpp">
       <Filter>Viewer\Viewport</Filter>
+    </ClCompile>
+    <ClCompile Include="window_composition.cpp">
+      <Filter>Viewer</Filter>
     </ClCompile>
     <ClCompile Include="zoomstrategy.cpp">
       <Filter>Viewer\Viewport</Filter>
@@ -293,21 +299,6 @@
     <ClCompile Include="hw3d_opengl_texture.cpp">
       <Filter>Hw3D\OpenGL</Filter>
     </ClCompile>
-    <ClCompile Include="hw3d_direct3d9_context.cpp">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClCompile>
-    <ClCompile Include="hw3d_direct3d9_device.cpp">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClCompile>
-    <ClCompile Include="hw3d_direct3d9_texture.cpp">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClCompile>
-    <ClCompile Include="hw3d_direct3d9_staging_texture.cpp">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClCompile>
-    <ClCompile Include="hw3d_direct3d9_common.cpp">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClCompile>
     <ClCompile Include="dlg_keyboard.cpp">
       <Filter>Settings\Pages\Controls</Filter>
     </ClCompile>
@@ -319,9 +310,6 @@
     </ClCompile>
     <ClCompile Include="adjust.cpp">
       <Filter>Dialogs</Filter>
-    </ClCompile>
-    <ClCompile Include="ipc_openfile_connection.cpp">
-      <Filter>Viewer</Filter>
     </ClCompile>
     <ClCompile Include="ipc_server.cpp">
       <Filter>Viewer</Filter>
@@ -376,6 +364,9 @@
     <ClInclude Include="viewer.h">
       <Filter>Viewer</Filter>
     </ClInclude>
+    <ClInclude Include="viewer_status.h">
+      <Filter>Viewer</Filter>
+    </ClInclude>
     <ClInclude Include="viewer_contextmenu.h">
       <Filter>Viewer</Filter>
     </ClInclude>
@@ -387,6 +378,9 @@
     </ClInclude>
     <ClInclude Include="viewport.h">
       <Filter>Viewer\Viewport</Filter>
+    </ClInclude>
+    <ClInclude Include="window_composition.h">
+      <Filter>Viewer</Filter>
     </ClInclude>
     <ClInclude Include="zoomstrategy.h">
       <Filter>Viewer\Viewport</Filter>
@@ -577,21 +571,6 @@
     <ClInclude Include="hw3d_opengl_texture.h">
       <Filter>Hw3D\OpenGL</Filter>
     </ClInclude>
-    <ClInclude Include="hw3d_direct3d9_context.h">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClInclude>
-    <ClInclude Include="hw3d_direct3d9_device.h">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClInclude>
-    <ClInclude Include="hw3d_direct3d9_texture.h">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClInclude>
-    <ClInclude Include="hw3d_direct3d9_staging_texture.h">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClInclude>
-    <ClInclude Include="hw3d_direct3d9_common.h">
-      <Filter>Hw3D\Direct3D</Filter>
-    </ClInclude>
     <ClInclude Include="dlg_keyboard.h">
       <Filter>Settings\Pages\Controls</Filter>
     </ClInclude>
@@ -603,9 +582,6 @@
     </ClInclude>
     <ClInclude Include="adjust.h">
       <Filter>Dialogs</Filter>
-    </ClInclude>
-    <ClInclude Include="ipc_openfile_connection.h">
-      <Filter>Viewer</Filter>
     </ClInclude>
     <ClInclude Include="ipc_server.h">
       <Filter>Viewer</Filter>

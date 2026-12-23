@@ -226,7 +226,11 @@ namespace App {
 	};
 
 	App::StringID KeyActionSid(KeyAction action) {
-		return ActionSids.find(action)->second;
+		auto it = ActionSids.find(action);
+		if (it == ActionSids.end()) {
+			return SIDInvalid;
+		}
+		return it->second;
 	}
 
 	std::string KeyActionToIdentifier(KeyAction action) {

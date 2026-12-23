@@ -27,7 +27,7 @@ namespace IO {
 			m_dbgCached = lines.back();
 			lines.pop_back();
 			for (auto l : lines) {
-				auto u8str = "Pictus: " + l + "\r\n";
+				auto u8str = "Pictus V2: " + l + "\r\n";
 #ifdef _WIN32
 				OutputDebugStringW(UTF8ToWString(u8str.c_str()).c_str());
 #endif
@@ -65,7 +65,7 @@ namespace IO {
 #ifdef _WIN32
 		if (!m_dbgCached.empty())
 		{
-			OutputDebugStringW(UTF8ToWString(("Pictus: " + m_dbgCached).c_str()).c_str());
+			OutputDebugStringW(UTF8ToWString(("Pictus V2: " + m_dbgCached).c_str()).c_str());
 		}
 #endif
 	}

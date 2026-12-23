@@ -52,15 +52,12 @@ namespace Img {
 		uintmax_t CurrentImageFileSize();
 		std::string CurrentImageFilename() const;
 
-		Img::Image::Ptr PeekRelative(int delta);
 		Img::Image::Ptr PeekAt(size_t position);
 
 		Img::Image::Ptr GotoImage(size_t index);
 		bool FindImage(const std::string& name, size_t* index);
 
 		void MemoryLimit(size_t limit);
-
-		size_t AllocatedMemory();
 
 		void Construct();
 		void Stop();

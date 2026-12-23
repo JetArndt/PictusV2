@@ -32,7 +32,7 @@ namespace App
 		CloseHandle(pi.hProcess);
 		CloseHandle(pi.hThread);
 #else
-		wxMessageBox(L"Not yet implemented! ", L"Pictus Error", wxOK);
+		wxMessageBox(L"Not yet implemented! ", L"Pictus V2 Error", wxOK);
 #endif
 	}
 }

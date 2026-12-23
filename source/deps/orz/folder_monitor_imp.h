@@ -4,8 +4,11 @@
 #include "folder_types.h"
 
 namespace IO {
-	class FolderMonitorImplementation:boost::noncopyable {
+	class FolderMonitorImplementation {
 	public:
+		FolderMonitorImplementation(const FolderMonitorImplementation&) = delete;
+		FolderMonitorImplementation& operator=(const FolderMonitorImplementation&) = delete;
+
 		ChangeEventCallback& OnEvent;
 
 		FolderMonitorImplementation(const std::string& path, ChangeEventCallback& ev);

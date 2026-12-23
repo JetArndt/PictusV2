@@ -95,8 +95,6 @@ _Use_decl_annotations_ IFACEMETHODIMP CPictusThumbnailProvider::GetThumbnail(UIN
 		}
 
 		Img::SurfaceFactory(new FactorySurfaceSoftware);
-		Img::CodecFactoryStore cfs;
-		CodecManagerSetup(&cfs);
 
 		Img::Surface::Ptr s = LoadSurface(cx);
 		if(!s) {
@@ -125,11 +123,6 @@ _Use_decl_annotations_ IFACEMETHODIMP CPictusThumbnailProvider::GetThumbnail(UIN
 			Log << "PictThumb: Failed to create DIB section.";
 			return E_OUTOFMEMORY;
 		}
-		if (*phbmp == reinterpret_cast<HBITMAP>(ERROR_INVALID_PARAMETER)) {
-			*phbmp = 0;
-			Log << "(Thumb) Failed to create DIB section.\n";
-			return E_UNEXPECTED;
-		}
 
 		Filter::FilterBuffer dst(outDims.sz, 4, pBits, outDims.sz.Width * 4);
 
@@ -148,7 +141,9 @@ _Use_decl_annotations_ IFACEMETHODIMP CPictusThumbnailProvider::GetThumbnail(UIN
 			Filter::Alpha::SetAlpha(dst, 0xff);
 		}
 
-		*pdwAlpha = (HasAlpha(s->GetFormat()))?WTSAT_ARGB:WTSAT_RGB;
+		if (pdwAlpha != 0) {
+			*pdwAlpha = (HasAlpha(s->GetFormat())) ? WTSAT_ARGB : WTSAT_RGB;
+		}
 
 		return S_OK;
 	}

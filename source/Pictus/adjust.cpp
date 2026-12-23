@@ -4,6 +4,7 @@
 #include <wx/sizer.h>
 #include <wx/statbox.h>
 #include "wintypes.h"
+#include "theme.h"
 #include "illa/config.h"
 
 using namespace Intl;
@@ -100,6 +101,7 @@ namespace App
 		topmostSizer->Add(buttonSizer, wxSizerFlags(0).Border(wxALL, 10).Expand());
 
 		SetSizerAndFit(topmostSizer);
+		Win::ApplyTheme(this);
 	}
 
 	bool Adjust::isAutoProof()

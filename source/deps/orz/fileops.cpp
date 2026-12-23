@@ -1,7 +1,7 @@
 #include "fileops.h"
 #include "file_reader.h"
 
-#include <boost/filesystem.hpp>
+#include <filesystem>
 
 namespace IO {
 	bool DoFileExist(const std::string& file) {
@@ -14,19 +14,20 @@ namespace IO {
 	}
 
 	bool DoPathExist(const std::string& file) {
-		return boost::filesystem::is_directory(file);
+		std::error_code error;
+		return std::filesystem::is_directory(std::filesystem::u8path(file), error);
 	}
 
 	std::string GetFile(const std::string& s) {
-		return boost::filesystem::path(s).filename().string();
+		return std::filesystem::u8path(s).filename().u8string();
 	}
 
 	std::string GetTitle(const std::string& s) {
-		return boost::filesystem::path(s).stem().string();
+		return std::filesystem::u8path(s).stem().u8string();
 	}
 
 	std::string GetExtension(const std::string& s) {
-		auto ext = boost::filesystem::path(s).extension().string();
+		auto ext = std::filesystem::u8path(s).extension().u8string();
 		if (ext.length() > 0 && ext[0] == '.') {
 			return ext.substr(1);
 		}

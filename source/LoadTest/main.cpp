@@ -6,9 +6,6 @@
 #include "orz/logger.h"
 #include "orz/stopwatch.h"
 
-#include <boost/filesystem.hpp>
-#include <boost/locale.hpp>
-
 enum
 {
 	Warmups = 1,
@@ -108,9 +105,6 @@ int realMain(const std::vector<std::string>& args) {
 		std::cout << "Missing parameter" << std::endl;
 		return EXIT_FAILURE;
 	}
-
-	std::locale::global(boost::locale::generator().generate(""));
-	boost::filesystem::path::imbue(std::locale());
 
 	g_cfs.AddBuiltinCodecs();
 

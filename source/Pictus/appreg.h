@@ -28,13 +28,34 @@ namespace App {
 }
 
 namespace Reg {
+	enum class BackgroundMode {
+		Solid,
+		SeeThrough,
+		Glass
+	};
+
 	struct RenderSettings {
 		Filter::Mode MagFilter;
 		Filter::Mode MinFilter;
 		Img::Color BackgroundColor;
+		bool BlackBackground = false;
+		BackgroundMode Mode = BackgroundMode::Solid;
+
+		Img::Color BackgroundTintColor() const {
+			return BlackBackground ? Img::Color(0xff, 0, 0, 0) : BackgroundColor;
+		}
+
+		Img::Color EffectiveBackgroundColor() const {
+			if (Mode != BackgroundMode::Solid) {
+				// Chroma-key color is made transparent by the layered window.
+				return Img::Color(0xff, 0xff, 0x00, 0xff);
+			}
+			return BackgroundTintColor();
+		}
 	};
 
 	struct ViewSettings {
+		bool DarkMode;
 		bool ResetZoom;
 		App::ResizePositionMethod ResizePositionMethod;
 		bool ResizeWindow;

@@ -1,11 +1,10 @@
 cmake_minimum_required (VERSION 2.8)
 project (Pictus)
 
-find_package(wxWidgets COMPONENTS core base gl net REQUIRED)
+find_package(wxWidgets COMPONENTS core base gl REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(GLEW REQUIRED)
 
-FILE(GLOB ALL_HEADER_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/*.h)
 set(PICTUS_CPP_SRCS
 		adjust.cpp adjust.h
 		app_types.cpp
@@ -50,13 +49,13 @@ set(PICTUS_CPP_SRCS
 		imagecache_fileentry.cpp
 		imagecache_workrequest.cpp
 		ipc_client.cpp ipc_client.h
-		ipc_openfile_connection.cpp ipc_openfile_connection.h
 		ipc_server.cpp ipc_server.h
 		lang_val.cpp
 		main.cpp
 		settings.cpp
 		settings_layout.cpp
 		settings_page.cpp
+		theme.cpp theme.h
 		reg_color_translator.cpp
 		reg_filter_mode_translator.cpp
 		reg_keyboard_binding_translator.cpp
@@ -73,10 +72,13 @@ set(PICTUS_CPP_SRCS
 		version.cpp
 		view_pan.cpp
 		viewer.cpp
+		wallpaper.cpp wallpaper.h
 		viewer_contextmenu.cpp viewer_contextmenu.h
 		viewer_droptarget.cpp viewer_droptarget.h
 		viewer_keyboard.cpp
+		viewer_status.cpp viewer_status.h
 		viewport.cpp
+		window_composition.cpp window_composition.h
 		w32_redrawstrategy.cpp
 		w32_renderer.cpp
 		w32_rendertarget.cpp
@@ -88,8 +90,6 @@ set(PICTUS_CPP_SRCS
 SET_SOURCE_FILES_PROPERTIES(${CMAKE_CURRENT_SOURCE_DIR}/lang_val.cpp PROPERTIES GENERATED 1)
 
 FILE(GLOB PICTUS_RC_SRCS ${CMAKE_CURRENT_SOURCE_DIR}/*.rc)
-message(${wxWidgets_INCLUDE_DIRS})
-message(${wxWidgets_FOUND})
 
 include(${wxWidgets_USE_FILE})
 include_directories(${DEPS_DIRECTORY} ${wxWidgets_INCLUDE_DIRS} ${GLEW_INCLUDE_DIRS})
@@ -101,6 +101,7 @@ if(MINGW)
 	SET(CMAKE_RC_COMPILE_OBJECT "<CMAKE_RC_COMPILER> <FLAGS> -O coff <DEFINES> -i <SOURCE> -o <OBJECT>")
 endif(MINGW)
 
-add_executable(Pictus ${PICTUS_CPP_SRCS} ${PICTUS_RC_SRCS} ${DEPS_DIRECTORY})
-target_link_libraries(Pictus illa orz ${Boost_LIBRARIES} ${wxWidgets_LIBRARIES} ${OPENGL_LIBRARIES} ${GLEW_LIBRARIES})
-add_dependencies(Pictus orzTest illaTest pictusTest)
+add_executable(Pictus ${PICTUS_CPP_SRCS} ${PICTUS_RC_SRCS})
+set_target_properties(Pictus PROPERTIES OUTPUT_NAME "Pictus V2" WIN32_EXECUTABLE TRUE)
+target_link_libraries(Pictus illa orz ${Boost_LIBRARIES} ${wxWidgets_LIBRARIES} ${OPENGL_LIBRARIES} GLEW::GLEW)
+add_dependencies(Pictus orz illa)

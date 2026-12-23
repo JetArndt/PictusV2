@@ -1,5 +1,6 @@
 #include "filter.h"
 #include "filter_int.h"
+#include "filter_rust.h"
 #include "lut_gamma.h"
 #include "config.h"
 
@@ -13,49 +14,25 @@ namespace Filter {
 			return;
 		}
 
-		if (source.BufferData == nullptr || dest.BufferData == nullptr) {
-			DO_THROW(Err::InvalidParam, "Null buffer not allowed.");
-		}
+		ValidateBuffers(source, dest);
 
 		if (gamma < Img::MinGamma || gamma > Img::MaxGamma) {
 			DO_THROW(Err::InvalidParam, "Gamma out of bounds.");
 		}
 
-		int y1 = std::max(0, sourceRegion.Top());
-		int y2 = std::min(source.Dimensions.Height, sourceRegion.Bottom());
-		int x1 = std::max(0, sourceRegion.Left());
-		int x2 = std::min(source.Dimensions.Width, sourceRegion.Right());
-
-		if ((x2 + destPos.X) > dest.Dimensions.Width) {
-			x2 = dest.Dimensions.Width - destPos.X;
-		}
-
-		if ((y2 + destPos.Y) > dest.Dimensions.Height) {
-			y2 = dest.Dimensions.Height - destPos.Y;
-		}
-
-		const uint8_t* gamma_table = c_gamma[gamma - Img::MinGamma];
-
-		uint8_t* sourceCurrentScanlinePtr = source.BufferData;
-		uint8_t* destCurrentScanlinePtr = dest.BufferData + destPos.X * 4 + destPos.Y * dest.Stride;
-
-		for(int y = y1; y < y2; ++y) {
-			uint32_t* sourceCurrentPixelPtr	= reinterpret_cast<uint32_t*>(sourceCurrentScanlinePtr);
-			uint32_t* destCurrentPixelPtr		= reinterpret_cast<uint32_t*>(destCurrentScanlinePtr);
-
-			for(int x = x1; x < x2; ++x) {
-				uint32_t& scol = *(sourceCurrentPixelPtr++);
-
-				uint8_t newA = static_cast<uint8_t>(Img::ChannelARGB8888Alpha(scol));
-
-				uint8_t newR = gamma_table[Img::ChannelARGB8888Red(scol)];
-				uint8_t newG = gamma_table[Img::ChannelARGB8888Green(scol)];
-				uint8_t newB = gamma_table[Img::ChannelARGB8888Blue(scol)];
-
-				*(destCurrentPixelPtr++) = Img::ToARGBDWORD(newA, newR, newG, newB);
-			}
-			sourceCurrentScanlinePtr += source.Stride;
-			destCurrentScanlinePtr += dest.Stride;
-		}
+		const auto region = ClipRegionToBuffers(sourceRegion, destPos, source, dest);
+		const uint8_t* gammaTable = c_gamma[gamma - Img::MinGamma];
+		pictus_gamma(
+			source.BufferData,
+			source.Stride,
+			dest.BufferData,
+			dest.Stride,
+			region.Left(),
+			region.Top(),
+			region.Right(),
+			region.Bottom(),
+			destPos.X,
+			destPos.Y,
+			gammaTable);
 	}
 }

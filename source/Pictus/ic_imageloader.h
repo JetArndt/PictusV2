@@ -32,8 +32,6 @@ namespace Img {
 		LoadState GetState();
 		bool Error() const;
 
-		IO::OpenErrorCode OpenFile();
-
 		void Deallocate();
 		void Abort();
 		void ResetAbort();
@@ -60,7 +58,6 @@ namespace Img {
 		void FailState();
 
 		void LoadHeader();
-		void LoadMetadata();
 		void Allocate();
 		AbstractCodec::LoadStatus LoadImageData();
 
