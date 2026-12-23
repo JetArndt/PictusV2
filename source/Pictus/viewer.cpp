@@ -117,8 +117,6 @@ namespace App {
 		{
 			m_normalRect = wxToRect(GetRect());
 		}
-		m_composition.UpdateBounds();
-
 		e.Skip();
 	}
 
@@ -262,19 +260,6 @@ namespace App {
 				ApplyComposition();
 				CallAfter([this]() { ApplyComposition(); });
 			}
-			else {
-				m_composition.SetVisible(false);
-			}
-			evt.Skip();
-		});
-		Bind(wxEVT_ICONIZE, [this](wxIconizeEvent& evt) {
-			m_composition.SetVisible(IsShown() && !evt.IsIconized());
-			evt.Skip();
-		});
-		Bind(wxEVT_ACTIVATE, [this](wxActivateEvent& evt) {
-			if (evt.GetActive()) {
-				ApplyComposition();
-			}
 			evt.Skip();
 		});
 
@@ -392,7 +377,6 @@ namespace App {
 			AnchorTL(PositionScreen());
 			AnchorCenter(PositionScreen() + RoundCast(wxToSize(GetSize()) * 0.5f));
 		}
-		m_composition.UpdateBounds();
 	}
 
 	void Viewer::AnchorTL(const PointInt& pt) {
@@ -983,7 +967,6 @@ namespace App {
 	void Viewer::ApplyComposition()
 	{
 		m_composition.Apply(this, m_cfg.Render);
-		m_composition.SetVisible(IsShown() && !IsIconized());
 	}
 
 	Geom::PointInt Viewer::PositionScreen()

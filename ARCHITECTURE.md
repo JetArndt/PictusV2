@@ -35,16 +35,11 @@ a Windows Explorer thumbnail provider.
   the viewport and OpenGL backend (`hw3d_opengl_*`). `w32_*` provides the
   renderer/render-target/redraw-strategy layer. CPU-side staging uses
   `OpenGlStagingTextureSimple` to avoid the large driver PBO allocation.
-- **Window composition**: `window_composition.*` implements the three
+- **Window composition**: `window_composition.*` implements the two
   background modes:
   - **Solid color**: normal frame with the color picker/black override.
   - **See-through**: layered top-level window with a color-keyed transparent
     background (chroma key `#FF00FF`), so the window behind shows through.
-  - **Glass**: same transparent background plus a backdrop window placed
-    behind the frame. The backdrop captures the screen behind the viewer,
-    downsamples, box-blurs it twice, blends in the selected tint, and paints
-    the result as a frosted-glass layer. Works independently of Windows
-    transparency effects.
 - **Theme**: `theme.*` applies dark mode by default (DWM dark title bars,
   uxtheme dark control themes, dark backgrounds/foregrounds) and can restore
   the light system palette from Settings → Interface → Dark mode.
@@ -71,7 +66,7 @@ a Windows Explorer thumbnail provider.
    current image in `ViewPort`.
 4. `ViewPort` calculates zoom/pan geometry and renders the transformed image
    or the configured background through the OpenGL render target. In
-   see-through/glass modes the clear color is the layered-window chroma key.
+   see-through mode the clear color is the layered-window chroma key.
 
 ## Memory profile
 

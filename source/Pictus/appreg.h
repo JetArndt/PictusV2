@@ -30,8 +30,7 @@ namespace App {
 namespace Reg {
 	enum class BackgroundMode {
 		Solid,
-		SeeThrough,
-		Glass
+		SeeThrough
 	};
 
 	struct RenderSettings {

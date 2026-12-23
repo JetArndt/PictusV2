@@ -35,8 +35,7 @@ namespace App
 		wxArrayString modes;
 		modes.Add(Win::GetStringWx(SIDSettingsBackgroundColorSolid));
 		modes.Add(Win::GetStringWx(SIDSettingsBackgroundColorSeeThrough));
-		modes.Add(Win::GetStringWx(SIDSettingsBackgroundColorGlass));
-		m_mode = new wxRadioBox(this, ModeId, Win::GetStringWx(SIDSettingsBackgroundColorMode), wxDefaultPosition, wxDefaultSize, modes, 3, wxRA_SPECIFY_COLS);
+		m_mode = new wxRadioBox(this, ModeId, Win::GetStringWx(SIDSettingsBackgroundColorMode), wxDefaultPosition, wxDefaultSize, modes, 2, wxRA_SPECIFY_COLS);
 		topSizer->Add(m_mode, wxSizerFlags(0).Expand().Border(wxBOTTOM, GetPadding()));
 
 		auto pickerPart = new wxBoxSizer(wxHORIZONTAL);

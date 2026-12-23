@@ -4,6 +4,11 @@ project (Pictus)
 find_package(wxWidgets COMPONENTS core base gl REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(GLEW REQUIRED)
+find_package(JPEG REQUIRED)
+find_package(PNG REQUIRED)
+find_package(TIFF REQUIRED)
+find_package(ZLIB REQUIRED)
+find_package(WebP REQUIRED)
 
 set(PICTUS_CPP_SRCS
 		adjust.cpp adjust.h
@@ -103,5 +108,5 @@ endif(MINGW)
 
 add_executable(Pictus ${PICTUS_CPP_SRCS} ${PICTUS_RC_SRCS})
 set_target_properties(Pictus PROPERTIES OUTPUT_NAME "Pictus V2" WIN32_EXECUTABLE TRUE)
-target_link_libraries(Pictus illa orz ${Boost_LIBRARIES} ${wxWidgets_LIBRARIES} ${OPENGL_LIBRARIES} GLEW::GLEW)
+target_link_libraries(Pictus illa ${JPEG_LIBRARIES} ${PNG_LIBRARIES} ${TIFF_LIBRARIES} jbig deflate Lerc zstd lzma ${WEBP_LIBRARIES} sharpyuv ${ZLIB_LIBRARIES} orz ${Boost_LIBRARIES} ${wxWidgets_LIBRARIES} ${OPENGL_LIBRARIES} GLEW::GLEW)
 add_dependencies(Pictus orz illa)

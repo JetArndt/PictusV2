@@ -19,14 +19,12 @@ namespace Reg {
 	namespace {
 		BackgroundMode ParseBackgroundMode(const std::string& value) {
 			if (value == "SeeThrough") return BackgroundMode::SeeThrough;
-			if (value == "Glass") return BackgroundMode::Glass;
 			return BackgroundMode::Solid;
 		}
 
 		const char* BackgroundModeToString(BackgroundMode mode) {
 			switch (mode) {
 			case BackgroundMode::SeeThrough: return "SeeThrough";
-			case BackgroundMode::Glass: return "Glass";
 			default: return "Solid";
 			}
 		}
