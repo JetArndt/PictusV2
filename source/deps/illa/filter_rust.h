@@ -44,6 +44,49 @@ extern "C" {
 		int32_t destX,
 		int32_t destY,
 		uint32_t bgrDword);
+
+	void pictus_crossblend(
+		const uint8_t* a,
+		size_t aStride,
+		const uint8_t* b,
+		size_t bStride,
+		uint8_t* dest,
+		size_t destStride,
+		int32_t topLeftAX,
+		int32_t topLeftAY,
+		int32_t topLeftBX,
+		int32_t topLeftBY,
+		int32_t destX,
+		int32_t destY,
+		int32_t width,
+		int32_t height);
+
+	void pictus_premultiply_alpha(
+		uint8_t* buffer,
+		size_t stride,
+		int32_t width,
+		int32_t height);
+
+	void pictus_set_alpha(
+		uint8_t* buffer,
+		size_t stride,
+		int32_t width,
+		int32_t height,
+		int32_t alpha);
+
+	void pictus_indexed_color_key(
+		const uint8_t* source,
+		size_t sourceStride,
+		uint8_t* dest,
+		size_t destStride,
+		int32_t x1,
+		int32_t y1,
+		int32_t x2,
+		int32_t y2,
+		int32_t destX,
+		int32_t destY,
+		const void* palette,
+		uint8_t colorKey);
 }
 
 #endif

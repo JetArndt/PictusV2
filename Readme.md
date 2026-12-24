@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="ZEAX logo" width="460">
+</p>
+
 # Pictus V2
 
 Pictus V2 is a **continued fork** of [Pictus](https://github.com/poppeman/Pictus) by Pontus Mårdnäs.
@@ -6,6 +10,10 @@ usage, a dark UI by default, see-through background mode, and selectively portin
 image code to Rust.
 
 Pictus V2 is a free image viewer. It is designed to be fast and simple to use while avoiding to waste precious screen space.
+
+## Preview
+
+![Pictus V2 showing the logo in the dark-themed viewer](assets/preview.png)
 
 ## Install Pictus V2
 

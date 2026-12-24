@@ -9,6 +9,7 @@ namespace Img {
 		void Color(int index, const Color& col);
 
 		const Img::Color& Color(int index) const;
+		const Img::Color* Data() const { return m_colors; }
 
 	private:
 		Img::Color m_colors[256];
