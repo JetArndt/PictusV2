@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="Pictus logo" width="364">
+  <img src="assets/logo.png" alt="Pictus V2 logo" width="150">
 </p>
 
 # Pictus V2
