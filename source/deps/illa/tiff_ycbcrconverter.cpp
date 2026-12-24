@@ -4,21 +4,38 @@
 #include <cstddef>
 
 namespace Img {
-	void TiffYCbCrConverter::PerformCreate() {
-		m_ycbcrToRgb = (TIFFYCbCrToRGB*)_TIFFmalloc(sizeof(TIFFYCbCrToRGB) * sizeof(long)
-			+ 4*256*sizeof(TIFFRGBValue)
-			+ 2*256*sizeof(int)
-			+ 3*256*sizeof(int32));
+	TiffYCbCrConverter::~TiffYCbCrConverter() {
+		if (m_ycbcrToRgb != nullptr) {
+			_TIFFfree(m_ycbcrToRgb);
+			m_ycbcrToRgb = nullptr;
+		}
+	}
 
-		float* luma, *refBlackWhite;
+	void TiffYCbCrConverter::PerformCreate() {
+		const size_t yi = sizeof(TIFFYCbCrToRGB);
+		const size_t longSize = sizeof(long);
+		const size_t alignedYi = ((yi + longSize - 1) / longSize) * longSize;
+		m_ycbcrToRgb = static_cast<TIFFYCbCrToRGB*>(_TIFFmalloc(
+			alignedYi
+			+ 4 * 256 * sizeof(TIFFRGBValue)
+			+ 2 * 256 * sizeof(int)
+			+ 3 * 256 * sizeof(int32)));
+		if (m_ycbcrToRgb == nullptr) {
+			DO_THROW(Err::CriticalError, "Couldn't allocate YCbCr conversion state.");
+		}
+
+		float* luma = nullptr;
+		float* refBlackWhite = nullptr;
 		TIFFGetFieldDefaulted(m_tiff, TIFFTAG_YCBCRCOEFFICIENTS, &luma);
 		TIFFGetFieldDefaulted(m_tiff, TIFFTAG_REFERENCEBLACKWHITE, &refBlackWhite);
-		TIFFYCbCrToRGBInit(m_ycbcrToRgb, luma, refBlackWhite);
+		if (luma == nullptr || refBlackWhite == nullptr || TIFFYCbCrToRGBInit(m_ycbcrToRgb, luma, refBlackWhite) < 0) {
+			DO_THROW(Err::CodecError, "Couldn't init YCbCr color conversion.");
+		}
 	}
 
 	uint8_t* TiffYCbCrConverter::PerformRequestDestinationBuffer(size_t bytes) {
 		m_buffer = std::make_unique<uint8_t[]>(bytes);
-		return &m_buffer[0];
+		return m_buffer.get();
 	}
 
 	uint8_t* TiffYCbCrConverter::PerformReleaseDestinationBuffer(unsigned int widthInPixels, size_t bytesUsed, size_t* expandedSize) {

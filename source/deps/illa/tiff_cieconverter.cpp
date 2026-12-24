@@ -13,11 +13,24 @@ namespace Img {
 		2.4F, 2.4F, 2.4F,	/* Gamma values for the three guns */
 	};
 
-	void TiffCieConverter::PerformCreate() {
-		m_cieToRgb = (TIFFCIELabToRGB*)_TIFFmalloc(sizeof(TIFFYCbCrToRGB));
+	TiffCieConverter::~TiffCieConverter() {
+		if (m_cieToRgb != nullptr) {
+			_TIFFfree(m_cieToRgb);
+			m_cieToRgb = nullptr;
+		}
+	}
 
-		float   *whitePoint;
+	void TiffCieConverter::PerformCreate() {
+		m_cieToRgb = static_cast<TIFFCIELabToRGB*>(_TIFFmalloc(sizeof(TIFFCIELabToRGB)));
+		if (m_cieToRgb == nullptr) {
+			DO_THROW(Err::CriticalError, "Couldn't allocate CIELab conversion state.");
+		}
+
+		float* whitePoint = nullptr;
 		TIFFGetFieldDefaulted(m_tiff, TIFFTAG_WHITEPOINT, &whitePoint);
+		if (whitePoint == nullptr || whitePoint[1] == 0.0f) {
+			DO_THROW(Err::CodecError, "Invalid TIFF white point.");
+		}
 
 		float   refWhite[3];
 
@@ -31,10 +44,10 @@ namespace Img {
 
 	uint8_t* TiffCieConverter::PerformRequestDestinationBuffer(size_t bytes) {
 		m_buffer.resize(bytes);
-		return &m_buffer[0];
+		return m_buffer.empty() ? nullptr : &m_buffer[0];
 	}
 
-	uint8_t* TiffCieConverter::PerformReleaseDestinationBuffer(int /*widthInPixels*/, size_t bytesUsed, size_t* expandedSize) {
+	uint8_t* TiffCieConverter::PerformReleaseDestinationBuffer(unsigned int /*widthInPixels*/, size_t bytesUsed, size_t* expandedSize) {
 		uint16_t compression = 0;
 		TIFFGetField(m_tiff, TIFFTAG_COMPRESSION, &compression);
 

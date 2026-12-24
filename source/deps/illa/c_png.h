@@ -33,8 +33,8 @@ namespace Img {
 		int m_bitdepth = 0;
 		int m_chans = 0;
 
-		png_structp m_png_ptr;
-		png_infop m_info_ptr;
+		png_structp m_png_ptr = nullptr;
+		png_infop m_info_ptr = nullptr;
 		int m_passes = 0;
 
 		int m_currScan = 0;

@@ -1,5 +1,7 @@
 #include "bmp_header.h"
+#include "config.h"
 #include "color_io.h"
+#include <limits>
 
 namespace Img {
 	namespace Internal {
@@ -28,12 +30,17 @@ namespace Img {
 				file->ReadFull(&Width, 4);
 				file->ReadFull(&Height, 4);
 			}
+			if (Width <= 0 || Width > MaxSurfaceDim || Height == 0 || Height < -MaxSurfaceDim || Height > MaxSurfaceDim) {
+				DO_THROW(Err::InvalidHeader, "BMP dimensions are out of range.");
+			}
+
 			Size.Width	= Width;
 			Size.Height	= Height;
 
 			if (Height < 0) {
 				FlipVertical	= false;
 				Height			= -Height;
+				Size.Height		= Height;
 			}
 			else {
 				FlipVertical = true;
@@ -123,13 +130,8 @@ namespace Img {
 			BlueShiftRight	= calcShift(BlueMask);
 
 			// Calc amount of padded bytes
-			int fileStride;
-			if (ColorDepth >= 8) {
-				fileStride = (Width * ColorDepth) / 8;
-			}
-			else {
-				fileStride = (7 + Width * ColorDepth) / 8;
-			}
+			const int64_t bitCount = static_cast<int64_t>(Width) * ColorDepth;
+			const int64_t fileStride = (ColorDepth >= 8) ? (bitCount / 8) : ((7 + bitCount) / 8);
 			ScanPadding = static_cast<uint8_t>((fileStride % 4) ? (4 - (fileStride % 4)) : 0);
 
 			file->Seek(pos+biSize, IO::SeekMethod::Begin);

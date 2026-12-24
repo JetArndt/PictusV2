@@ -2,6 +2,7 @@
 #include "surface_locked_area.h"
 #include "../Metadata/Exif.h"
 #include "../orz/logger.h"
+#include "setjmp_compat.h"
 
 namespace Img {
 	using namespace Geom;
@@ -21,7 +22,7 @@ namespace Img {
 			m_file = file;
 			PrepareLibJpeg(file);
 
-			if(setjmp(m_decErr.setjmp_buf))
+			if(ILLA_SETJMP(m_decErr.setjmp_buf))
 			{
 				DO_THROW(Err::CodecError, m_lastError);
 			}
@@ -141,7 +142,7 @@ namespace Img {
 			PrepareLibJpeg(m_file);
 		}
 
-		if(setjmp(m_decErr.setjmp_buf)) {
+		if(ILLA_SETJMP(m_decErr.setjmp_buf)) {
 			return AllocationStatus::Failed;
 		}
 		jpeg_start_decompress(&m_decInfo);
@@ -162,7 +163,7 @@ namespace Img {
 
 	AbstractCodec::LoadStatus CodecJPEG::PerformLoadImageData(IO::FileReader::Ptr) {
 		try {
-			if(setjmp(m_decErr.setjmp_buf)) {
+			if(ILLA_SETJMP(m_decErr.setjmp_buf)) {
 				DO_THROW(Err::CodecError, m_lastError);
 			}
 
@@ -256,7 +257,7 @@ namespace Img {
 	}
 
 	void CodecJPEG::destroy() {
-                if(setjmp(m_decErr.setjmp_buf)) {
+                if(ILLA_SETJMP(m_decErr.setjmp_buf)) {
                         DO_THROW(Err::CodecError, m_lastError);
                 }
 
@@ -331,7 +332,7 @@ namespace Img {
 		m_decErr.pCodec	= this;
 		m_decErr.pub.error_exit = jpeg_error_exit;
 
-		if(setjmp(m_decErr.setjmp_buf)) {
+		if(ILLA_SETJMP(m_decErr.setjmp_buf)) {
 			DO_THROW(Err::CodecError, m_lastError);
 		}
 

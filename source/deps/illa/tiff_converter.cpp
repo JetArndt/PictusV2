@@ -10,7 +10,12 @@ namespace Img {
 
 	uint8_t* TiffDataConverter::RequestDestinationBuffer( size_t bytes ) {
 		uint8_t* buffer = PerformRequestDestinationBuffer(bytes);
-		memset(buffer, 0, bytes);
+		if (buffer == nullptr && bytes > 0) {
+			DO_THROW(Err::CriticalError, "Couldn't allocate TIFF conversion buffer.");
+		}
+		if (buffer != nullptr && bytes > 0) {
+			memset(buffer, 0, bytes);
+		}
 		return buffer;
 	}
 

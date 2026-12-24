@@ -5,7 +5,10 @@
 
 namespace Img {
 	class TiffYCbCrConverter:public TiffDataConverter {
-		void						PerformCreate();
+	public:
+		~TiffYCbCrConverter() override;
+	private:
+		void						PerformCreate() override;
 		uint8_t*						PerformRequestDestinationBuffer(size_t bytes) override;
 		uint8_t*						PerformReleaseDestinationBuffer(unsigned int widthInPixels, size_t bytesUsed, size_t* expandedSize) override;
 

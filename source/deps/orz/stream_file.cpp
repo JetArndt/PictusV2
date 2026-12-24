@@ -19,7 +19,7 @@ namespace IO {
 		FileInt prevPos = (wasOpen?performPosition():0);
 		performClose();
 		auto ret = IO::Rename(m_name, newFilename, handle);
-		if(ret.empty())
+		if(!ret.empty())
 			m_name = ret;
 
 		if(wasOpen) {

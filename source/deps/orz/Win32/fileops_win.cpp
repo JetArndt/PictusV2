@@ -32,7 +32,7 @@ namespace IO {
 	}
 
 	bool performDeleteRecycle(const std::string& file, bool doRecycle, wxWindow* parent) {
-		auto hwnd = parent->GetHandle();
+		auto hwnd = parent != nullptr ? parent->GetHandle() : nullptr;
 		SHFILEOPSTRUCTW sfop;
 		ZeroMemory(&sfop, sizeof(sfop));
 
@@ -64,7 +64,7 @@ namespace IO {
 	}
 
 	std::string Rename(const std::string& old_name, const std::string& new_name, wxWindow* parent) {
-		auto hwnd = parent->GetHandle();
+		auto hwnd = parent != nullptr ? parent->GetHandle() : nullptr;
 		SHFILEOPSTRUCTW sfop;
 		ZeroMemory(&sfop, sizeof(sfop));
 

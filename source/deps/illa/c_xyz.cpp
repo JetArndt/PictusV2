@@ -55,7 +55,10 @@ namespace Img {
 
 	AbstractCodec::LoadStatus CodecXYZ::PerformLoadImageData( IO::FileReader::Ptr file ) {
 		while(DoTerminate() == false) {
-			FillBuffer(file);
+			if (!FillBuffer(file)) {
+				Cleanup();
+				return LoadStatus::Failed;
+			}
 			if (m_outData.empty()) {
 				Cleanup();
 				Log << "(CodecXYZ::LoadHeader) Prematurely encountered end of file.\n";
@@ -79,6 +82,10 @@ namespace Img {
 					RectInt(
 						PointInt(0, m_y),
 						SizeInt(m_size.Width, m_size.Height - m_y)));
+				if (!area) {
+					Cleanup();
+					return LoadStatus::Failed;
+				}
 
 				int currY = 0;
 				uint8_t* buf = area->Buffer();

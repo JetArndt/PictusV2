@@ -30,8 +30,8 @@ public:
 			//    argv[0] = something.exe
 			//    argv[1] = some long argument"
 			std::string params(argv[1].ToUTF8());
-			if (params[params.size() - 1] == '"' && params[0] != '"') {
-				params = params.substr(0, params.size() - 1);
+			if (!params.empty() && params.back() == '"' && params.front() != '"') {
+				params.pop_back();
 			}
 
 			return start_app(params) == EXIT_SUCCESS;

@@ -14,6 +14,7 @@ namespace Img
 		bool BmpRleDecoder8::OnProcess()
 		{
 			std::shared_ptr<Img::Surface::LockedArea> area = GetScanlinePtr(m_row);
+			if (!area) return true;
 
 			for (int chunk = 0; chunk < RLEChunks; ++chunk) {
 				uint8_t b1, b2;
@@ -32,6 +33,7 @@ namespace Img
 							m_currPix = 0;
 							area = nullptr;
 							area = GetScanlinePtr(m_row);
+							if (!area) return true;
 						}
 						break;
 					case RLE_EOB:		// Done!
@@ -45,6 +47,7 @@ namespace Img
 						m_row += dy;
 						area = nullptr;
 						area = GetScanlinePtr(m_row);
+						if (!area) return true;
 					}
 						break;
 					default:			// Absolute mode run

@@ -146,7 +146,7 @@ namespace Img {
 	}
 
 	size_t AbstractCodec::PerformEstimateMemory() {
-		return Area(GetSize().StaticCast<unsigned int>()) * EstimatePixelSize(GetFormat());
+		return static_cast<size_t>(GetSize().Width) * static_cast<size_t>(GetSize().Height) * EstimatePixelSize(GetFormat());
 	}
 
 	Img::Format AbstractCodec::GetFormat() const {

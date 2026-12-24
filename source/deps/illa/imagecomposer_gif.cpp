@@ -69,7 +69,7 @@ namespace Img {
 	}
 
 	void ImageComposerGif::OnAdvance() {
-		if (m_isRendered == false) {
+		if (m_isRendered == false || m_ids == nullptr) {
 			return;
 		}
 

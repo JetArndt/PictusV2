@@ -3,18 +3,17 @@
 #include "surface_locked_area.h"
 #include "surfacemgr.h"
 #include "orz/logger.h"
+#include "setjmp_compat.h"
 #include <cassert>
+#include <limits>
 
 namespace Img {
 	using namespace Geom;
 
 	void CodecPNG::libpng_error(png_structp png, png_const_charp message) {
-		// setjmp/getjmp should be put where the sun doesn't shine.
-		std::stringstream ss;
-		ss << "(CodecPNG::libpng_error) " << message << "\n";
 		auto codec = reinterpret_cast<CodecPNG*>(png_get_error_ptr(png));
 		assert(codec != nullptr);
-		codec->m_lastError = ss.str();
+		codec->m_lastError = message != nullptr ? message : "libpng error";
 		longjmp(codec->m_setjmpBuf, 1);
 	}
 
@@ -39,12 +38,15 @@ namespace Img {
 
 			m_info_ptr = png_create_info_struct(m_png_ptr);
 			if (m_info_ptr == 0) {
+				png_destroy_read_struct(&m_png_ptr, nullptr, nullptr);
+				m_png_ptr = nullptr;
 				return false;
 			}
 
+			m_lastError.clear();
 			png_set_error_fn(m_png_ptr, this, libpng_error, 0);
 
-			if(setjmp(m_setjmpBuf)) {
+			if(ILLA_SETJMP(m_setjmpBuf)) {
 				DO_THROW(Err::CodecError, m_lastError);
 			}
 
@@ -55,9 +57,13 @@ namespace Img {
 			png_uint_32 w, h;
 			int interlace_type, compression_type, filter_type, type;
 			png_get_IHDR(m_png_ptr, m_info_ptr, &w, &h, &m_bitdepth, &type, &interlace_type, &compression_type, &filter_type);
+			if (w == 0 || h == 0 || w > static_cast<png_uint_32>(std::numeric_limits<int>::max()) || h > static_cast<png_uint_32>(std::numeric_limits<int>::max())) {
+				Log << "(CodecPNG::PerformLoadHeader) Invalid image dimensions\n";
+				return false;
+			}
 			m_chans=png_get_channels(m_png_ptr, m_info_ptr);
 
-			info.Dimensions = SizeInt(w, h);
+			info.Dimensions = SizeInt(static_cast<int>(w), static_cast<int>(h));
 
 			// Add alpha for RGB images
 			if (type == PNG_COLOR_TYPE_RGB) png_set_add_alpha(m_png_ptr, 255, PNG_FILLER_AFTER);
@@ -101,12 +107,14 @@ namespace Img {
 				int numCol;
 				png_color* pal;
 				if (png_get_PLTE(m_png_ptr, m_info_ptr, &pal, &numCol)) {
+					if (numCol > 256) numCol = 256;
 					for(int i = 0; i < numCol; ++i)
 						m_palette.Color(i, Color(255, pal[i].red, pal[i].green, pal[i].blue));
 
 					png_byte* alpha;
-					if (png_get_tRNS(m_png_ptr, m_info_ptr, &alpha, &numCol, 0))
-						for(int i = 0; i < numCol; ++i) {
+					int numTrans = 0;
+					if (png_get_tRNS(m_png_ptr, m_info_ptr, &alpha, &numTrans, 0))
+						for(int i = 0; i < numCol && i < numTrans; ++i) {
 							Color c = m_palette.Color(i);
 							c.A = alpha[i];
 							m_palette.Color(i, c);
@@ -150,7 +158,7 @@ namespace Img {
 
 	AbstractCodec::LoadStatus CodecPNG::PerformLoadImageData(IO::FileReader::Ptr) {
 		try {
-                        if(setjmp(m_setjmpBuf)) {
+                        if(ILLA_SETJMP(m_setjmpBuf)) {
                                 DO_THROW(Err::CodecError, m_lastError);
                         }
 

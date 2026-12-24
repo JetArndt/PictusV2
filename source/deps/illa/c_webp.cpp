@@ -22,6 +22,11 @@ namespace Img {
 			WebPIDelete(m_decoder);
 			m_decoder = nullptr;
 		}
+		if (m_mux != nullptr)
+		{
+			WebPDemuxDelete(m_mux);
+			m_mux = nullptr;
+		}
 	}
 
 	bool CodecWebp::PerformLoadHeader(IO::FileReader::Ptr file, ImageInfo& info) {
@@ -52,6 +57,11 @@ namespace Img {
 		m_wpdata.size = m_data.size();
 
 		m_mux = WebPDemux(&m_wpdata);
+		if (m_mux == nullptr)
+		{
+			Log << "Failed demuxing WebP data\n";
+			return false;
+		}
 		info.Dimensions = Geom::SizeInt
 		{
 			static_cast<int>(WebPDemuxGetI(m_mux, WEBP_FF_CANVAS_WIDTH)),
@@ -67,8 +77,12 @@ namespace Img {
 		}
 
 		m_numFrames = WebPDemuxGetI(m_mux, WEBP_FF_FRAME_COUNT);
+		if (m_numFrames == 0)
+		{
+			return false;
+		}
 
-		info.Dimensions = {m_config.input.width, m_config.input.height};
+		info.Dimensions = {static_cast<int>(m_config.input.width), static_cast<int>(m_config.input.height)};
 		m_composer->SetCanvasSize(info.Dimensions);
 		m_composer->SetBackgroundColor(Img::Color::FromDWord(WebPDemuxGetI(m_mux, WEBP_FF_BACKGROUND_COLOR)));
 		m_composer->SetFrameCount(m_numFrames);
@@ -77,10 +91,13 @@ namespace Img {
 
 	AbstractCodec::AllocationStatus CodecWebp::PerformAllocate()
 	{
+		m_frames.clear();
 		for(auto i=0u; i < m_numFrames; i++)
 		{
 			WebPIterator wpIter;
-			WebPDemuxGetFrame(m_mux, i + 1, &wpIter);
+			if (WebPDemuxGetFrame(m_mux, i + 1, &wpIter) == 0) {
+				return AllocationStatus::Failed;
+			}
 			auto currSurface = CreateNewSurface();
 			currSurface->CreateSurface({ wpIter.width, wpIter.height }, wpIter.has_alpha ? Img::Format::ARGB8888 : Img::Format::XRGB8888);
 			m_frames.push_back({
@@ -114,15 +131,24 @@ namespace Img {
 				return LoadStatus::Failed;
 			}
 
+			VP8StatusCode decodeStatus = VP8_STATUS_OK;
 			{
 				auto lock = m_frames[m_currFrame].Surface->LockSurface();
+				if (!lock) {
+					WebPDemuxReleaseIterator(&wpIter);
+					return LoadStatus::Failed;
+				}
 				m_config.output.u.RGBA.rgba = lock->Buffer();
 				m_config.output.u.RGBA.stride = lock->Stride();
 				m_config.output.u.RGBA.size = lock->Size();
 
-				WebPDecode(wpIter.fragment.bytes, wpIter.fragment.size, &m_config);
+				decodeStatus = WebPDecode(wpIter.fragment.bytes, wpIter.fragment.size, &m_config);
 			}
 			WebPDemuxReleaseIterator(&wpIter);
+			if (decodeStatus != VP8_STATUS_OK) {
+				Log << "Failed decoding WebP frame\n";
+				return LoadStatus::Failed;
+			}
 
 			m_composer->SendFrame(m_frames[m_currFrame++]);
 		}
@@ -131,6 +157,6 @@ namespace Img {
 	}
 	size_t CodecWebp::PerformEstimateMemory()
 	{
-		return GetSize().Width * GetSize().Height * 4 * m_numFrames;
+		return static_cast<size_t>(GetSize().Width) * static_cast<size_t>(GetSize().Height) * 4 * m_numFrames;
 	}
 }

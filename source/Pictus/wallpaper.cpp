@@ -16,7 +16,7 @@ namespace Win
 				return false;
 			}
 
-			IActiveDesktop *pActiveDesktop;
+			IActiveDesktop *pActiveDesktop = nullptr;
 			if (CoCreateInstance(CLSID_ActiveDesktop, NULL, CLSCTX_INPROC_SERVER, IID_IActiveDesktop, (void**)&pActiveDesktop) != S_OK)
 			{
 				return false;

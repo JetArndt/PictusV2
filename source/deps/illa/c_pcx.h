@@ -25,7 +25,7 @@ namespace Img {
 			ChunkRows = 64,
 		};
 
-		void DecodeScanline(IO::FileReader::Ptr file, uint8_t* pDest, size_t maxBytes);
+		bool DecodeScanline(IO::FileReader::Ptr file, uint8_t* pDest, size_t maxBytes);
 
 		Internal::PCXHeader m_header;
 		int m_currScan = 0;

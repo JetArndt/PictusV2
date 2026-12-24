@@ -395,7 +395,10 @@ namespace Img {
 			m_fileStream.SetFileReader(reader);
 
 			for (unsigned int y = 0; y < scansToProcess; ++y) {
-				DecodeRLEChannel(reader, 1, bytesPerScanline, stride, 1, inputBuffer.get());
+				if (DecodeRLEChannel(reader, 1, bytesPerScanline, stride, 1, inputBuffer.get()) == false) {
+					Log << "(CodecPSP::DecodeRLEScanlines) Failed decoding channel.\n";
+					return false;
+				}
 				Util::ConvertToBytes(destination, inputBuffer.get(), m_bitDepth, width);
 				destination += stride;
 			}
@@ -442,6 +445,10 @@ namespace Img {
 			unsigned int x = 0;
 			while (x < width) {
 				uint8_t count = m_fileStream.ReadByte();
+				if (count == 0) {
+					Log << "(CodecPSP::DecodeRLEChannel) Invalid zero-length RLE block.\n";
+					return false;
+				}
 				if (count > 128) {
 					count -= 128;
 					if (count + x > width) {

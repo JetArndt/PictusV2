@@ -1,6 +1,7 @@
 #include "cnt_colorpick.h"
 #include "wintypes.h"
 #include <wx/dcclient.h>
+#include <limits>
 
 wxDEFINE_EVENT(COLOR_CHANGED, wxCommandEvent);
 
@@ -63,9 +64,23 @@ namespace App
 	{
 		int w = GetSize().x;
 		int h = GetSize().y;
-		auto pData = static_cast<unsigned char*>(malloc(w * h * 3));
+		if (w <= 0 || h <= 0) {
+			return;
+		}
 
-		int index = 0;
+		const size_t maxSize = std::numeric_limits<size_t>::max();
+		const size_t width = static_cast<size_t>(w);
+		const size_t height = static_cast<size_t>(h);
+		if (width > maxSize / height || width * height > maxSize / 3) {
+			return;
+		}
+
+		auto pData = static_cast<unsigned char*>(malloc(width * height * 3));
+		if (pData == nullptr) {
+			return;
+		}
+
+		size_t index = 0;
 		for (int y = 0; y < h; ++y)
 		{
 			for (int x = 0; x < w; ++x)
@@ -77,7 +92,7 @@ namespace App
 			}
 		}
 
-		m_colorMap = wxImage(w, h, &pData[0]);
+		m_colorMap = wxImage(w, h, pData);
 	}
 
 	void ControlColorPicker::SetColorMapPixel(int x, int y, unsigned char r, unsigned char g, unsigned char b)
@@ -128,12 +143,18 @@ namespace App
 	{
 		int w = GetSize().x;
 		int h = GetSize().y;
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+
+		int x = p.X < 0 ? 0 : (p.X >= w ? w - 1 : p.X);
+		int y = p.Y < 0 ? 0 : (p.Y >= h ? h - 1 : p.Y);
 
 		m_useRGB = false;
 
 		// Calculate hue and luminance from pixel values
-		m_colorHLS.H = Img::HueCap * p.X / w;
-		m_colorHLS.L = Img::LumCap * p.Y / h;
+		m_colorHLS.H = Img::HueCap * x / w;
+		m_colorHLS.L = Img::LumCap * y / h;
 
 		Refresh();
 		NotifyChange();

@@ -31,7 +31,8 @@ namespace IPC
 			if (self != nullptr && message == WM_COPYDATA)
 			{
 				const auto* copyData = reinterpret_cast<const COPYDATASTRUCT*>(lParam);
-				if (copyData != nullptr && copyData->lpData != nullptr && copyData->cbData > 0)
+				constexpr DWORD MaxOpenFilePayload = 32768;
+				if (copyData != nullptr && copyData->lpData != nullptr && copyData->cbData > 0 && copyData->cbData <= MaxOpenFilePayload && self->viewer != nullptr)
 				{
 					const auto* data = static_cast<const char*>(copyData->lpData);
 					self->viewer->SetImageLocation(std::string(data, data + copyData->cbData));

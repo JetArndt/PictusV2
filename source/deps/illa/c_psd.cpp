@@ -1,10 +1,12 @@
 #include "c_psd.h"
+#include "config.h"
 #include "orz/bitconvert.h"
 #include "orz/logger.h"
 #include "psd_shared.h"
 #include "surface_locked_area.h"
 
 #include <cstring>
+#include <limits>
 
 namespace Img {
 	using namespace Geom;
@@ -21,14 +23,21 @@ namespace Img {
 			return false;
 		}
 
-		if (m_header.Width == 0 || m_header.Height == 0)
+		if (m_header.Width <= 0 || m_header.Height <= 0 ||
+			m_header.Width > MaxSurfaceDim || m_header.Height > MaxSurfaceDim)
 		{
 			return false;
 		}
 
-		if (m_header.BitsPerChannel > 8)
+		if (m_header.BitsPerChannel == 0 || m_header.BitsPerChannel > 8)
 		{
 			Log << "(CodecPSD::PerformLoadHeader) BitsPerChannel not supported, was " << m_header.BitsPerChannel << "\n";
+			return false;
+		}
+
+		if (m_header.Channels <= 0 || m_header.Channels > 4)
+		{
+			Log << "(CodecPSD::PerformLoadHeader) Unsupported channel count: " << m_header.Channels << "\n";
 			return false;
 		}
 
@@ -37,6 +46,9 @@ namespace Img {
 
 		// Hard-wired for RGB images
 		uint32_t colorDataLength = ReadDWordBE(file);
+		if ((colorDataLength % 3) != 0) {
+			return false;
+		}
 
 		unsigned int numEntries = colorDataLength / 3;
 
@@ -66,13 +78,14 @@ namespace Img {
 		m_colorPlaneSize = (m_header.BitsPerChannel >> 3) * Geom::Area(info.Dimensions);
 
 		if (m_compression == CompressionRle) {
-			if (m_header.Channels == 0)
+			const long long rleEntries = static_cast<long long>(m_header.Height) * m_header.Channels;
+			if (rleEntries <= 0 || rleEntries > std::numeric_limits<int>::max())
 			{
 				return false;
 			}
-			m_numRleEntries = m_header.Height * m_header.Channels;
+			m_numRleEntries = static_cast<int>(rleEntries);
 			m_rleScanlineLength.resize(m_numRleEntries);
-			file->ReadFull(&m_rleScanlineLength.front(), 2 * m_numRleEntries);
+			file->ReadFull(m_rleScanlineLength.data(), 2 * static_cast<size_t>(m_numRleEntries));
 
 			size_t maxLength = 0;
 
@@ -136,13 +149,18 @@ namespace Img {
 			}
 
 			for (int currScan = 0; currScan < scansToProcess; ++currScan) {
+				bool readOk = false;
 				switch(m_compression) {
 					case CompressionRle:
-						loadRleStream(file, currPlaneData.get(), bytesPerScanline);
+						readOk = loadRleStream(file, currPlaneData.get(), bytesPerScanline);
 						break;
 					case CompressionRaw:
-						loadRawStream(file, currPlaneData.get(), bytesPerScanline);
+						readOk = loadRawStream(file, currPlaneData.get(), bytesPerScanline);
 						break;
+				}
+				if (!readOk) {
+					area->Unlock();
+					return LoadStatus::Failed;
 				}
 
 				switch(m_header.ColorMode) {
@@ -181,13 +199,14 @@ namespace Img {
 	}
 
 	bool CodecPSD::loadRleStream(IO::FileReader::Ptr file, uint8_t* dest, size_t numBytes) {
-		if (m_currentRleStreamIndex >= m_numRleEntries) return false;
+		if (m_currentRleStreamIndex < 0 || m_currentRleStreamIndex >= m_numRleEntries) return false;
 
 		size_t currByte = 0;
 		size_t streamPosition = 0;
 		size_t currentLength = m_rleScanlineLength[m_currentRleStreamIndex];
+		if (currentLength == 0 || currentLength > m_currentRleStreamData.size()) return false;
 
-		if (file->Read(&m_currentRleStreamData.front(), 1, currentLength) != currentLength) {
+		if (file->Read(m_currentRleStreamData.data(), 1, currentLength) != currentLength) {
 			return false;
 		}
 
@@ -208,7 +227,7 @@ namespace Img {
 					return false;
 				}
 
-				memcpy(dest, &m_currentRleStreamData.front() + streamPosition, toCopy);
+				memcpy(dest, m_currentRleStreamData.data() + streamPosition, toCopy);
 
 				streamPosition += toCopy;
 				currByte += toCopy;
@@ -231,8 +250,7 @@ namespace Img {
 	}
 
 	bool CodecPSD::loadRawStream(IO::FileReader::Ptr file, uint8_t* dest, size_t numBytes) {
-		file->ReadFull(dest, numBytes);
-		return true;
+		return file->Read(dest, 1, numBytes) == numBytes;
 	}
 
 	Img::Format CodecPSD::determineSurfaceFormat() {

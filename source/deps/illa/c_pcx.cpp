@@ -56,10 +56,14 @@ namespace Img {
 				uint8_t* p = currData.get();
 
 				if (m_header.Compression == 1) {
-					DecodeScanline(file, p, scanBytes);
+					if (!DecodeScanline(file, p, scanBytes)) {
+						area->Unlock();
+						return LoadStatus::Failed;
+					}
 				}
 				else {
 					if (file->Read(p, scanBytes, 1) != 1) {
+						area->Unlock();
 						return LoadStatus::Failed;
 					}
 				}
@@ -85,7 +89,7 @@ namespace Img {
 		return LoadStatus::Aborted;
 	}
 
-	void CodecPCX::DecodeScanline(IO::FileReader::Ptr file, uint8_t* dest, size_t maxBytes) {
+	bool CodecPCX::DecodeScanline(IO::FileReader::Ptr file, uint8_t* dest, size_t maxBytes) {
 		size_t currByte = 0;
 		size_t numBytes = m_header.ColorPlanes * m_header.BytesPerLine;
 		size_t bytesWritten = 0;
@@ -93,17 +97,20 @@ namespace Img {
 		while(currByte < numBytes) {
 			uint8_t count, data;
 			if (m_cache.BytesLeft() == 0) {
-				return;
+				return false;
 			}
 
 			count = m_cache.ReadByte();
 			if (count >= 192) {
 				if (m_cache.BytesLeft() == 0) {
-					return;
+					return false;
 				}
 
 				// RLE counter, read data and adjust count
 				count -= 192;
+				if (count == 0) {
+					return false;
+				}
 				data = m_cache.ReadByte();
 			}
 			else {
@@ -123,6 +130,8 @@ namespace Img {
 			dest += count;
 			currByte += count;
 		}
+
+		return true;
 	}
 
 	Img::Format CodecPCX::determineSurfaceFormat( uint8_t colorDepth ) {

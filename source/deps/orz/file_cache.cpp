@@ -21,6 +21,10 @@ namespace IO {
 		if (m_position == m_cacheSize) {
 			m_position = 0;
 			m_cacheSize = m_reader->Read(m_cache, 1, CacheSize);
+			if (m_cacheSize == 0) {
+				m_bytesLeft = 0;
+				DO_THROW(Err::CriticalError, "Unexpected end of file.");
+			}
 		}
 
 		m_bytesLeft--;

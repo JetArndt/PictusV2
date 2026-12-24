@@ -16,12 +16,20 @@ namespace Filter {
 		int x1 = std::max(0, sourceRegion.Left());
 		int x2 = std::min(source.Dimensions.Width, sourceRegion.Right());
 
+		if (destPos.X < 0) {
+			x1 = std::max(x1, -destPos.X);
+		}
+		if (destPos.Y < 0) {
+			y1 = std::max(y1, -destPos.Y);
+		}
 		if ((x2 + destPos.X) > dest.Dimensions.Width) {
 			x2 = dest.Dimensions.Width - destPos.X;
 		}
-
 		if ((y2 + destPos.Y) > dest.Dimensions.Height) {
 			y2 = dest.Dimensions.Height - destPos.Y;
+		}
+		if (x2 <= x1 || y2 <= y1) {
+			return Geom::RectInt(Geom::PointInt(x1, y1), Geom::PointInt(x1, y1));
 		}
 
 		return Geom::RectInt(Geom::PointInt(x1, y1), Geom::PointInt(x2, y2));

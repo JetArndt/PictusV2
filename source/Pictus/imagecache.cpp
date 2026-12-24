@@ -130,7 +130,9 @@ namespace Img {
 
 		m_decThread->RemoveImage(CurrentImage().get());
 		m_files.erase(m_files.begin() + m_index);
-		if (m_index >= ImageCount() || ((m_wentForward == false) && (m_index > 0)))
+		if (ImageCount() == 0)
+			m_index = 0;
+		else if (m_index >= ImageCount() || ((m_wentForward == false) && (m_index > 0)))
 			--m_index;
 
 		return apply_priorities();
@@ -147,7 +149,9 @@ namespace Img {
 		m_decThread->RemoveImage(PeekAt(index).get());
 		m_files.erase(m_files.begin() + index);
 
-		if (m_index >= ImageCount() || (m_index > index))
+		if (ImageCount() == 0)
+			m_index = 0;
+		else if (m_index >= ImageCount() || (m_index > index))
 			--m_index;
 
 		// Start working at the new position
@@ -241,6 +245,8 @@ namespace Img {
 	}
 
 	Img::Image::Ptr Cacher::LastImage() {
+		if (ImageCount() == 0) return Img::Image::Ptr();
+
 		// Update database position
 		m_index = ImageCount() - 1;
 		m_wentForward = false;
@@ -253,7 +259,7 @@ namespace Img {
 	Img::Image::Ptr Cacher::GotoImage(size_t index) {
 		size_t numImages = ImageCount();
 
-		if (numImages <= 0)
+		if (numImages == 0)
 		{
 			DO_THROW(Err::InvalidCall, "index was out of bounds.");
 		}

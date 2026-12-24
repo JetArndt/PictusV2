@@ -20,6 +20,9 @@ namespace Img
 
 		std::shared_ptr<Img::Surface::LockedArea> BmpDataDecoder::GetScanlinePtr(int row)
 		{
+			if (row < 0 || row >= m_destination->Height()) {
+				return nullptr;
+			}
 			if (m_header.FlipVertical)
 			{
 				row = m_destination->Height() - row - 1;

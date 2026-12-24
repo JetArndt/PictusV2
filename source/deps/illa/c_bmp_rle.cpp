@@ -13,7 +13,7 @@ namespace Img
 		}
 
 		void BmpRleDecoder::AddPixelRLE(std::shared_ptr<Img::Surface::LockedArea> area, uint8_t val) {
-			if (m_currPix >= m_header.Size.Width)
+			if (area == nullptr || m_currPix >= m_header.Size.Width)
 			{
 				return;
 			}

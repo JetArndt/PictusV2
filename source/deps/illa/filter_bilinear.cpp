@@ -1,5 +1,6 @@
 #include "filter_bilinear.h"
 #include "filter_int.h"
+#include <algorithm>
 
 #define BSHIFT		11
 #define BSHIFTx2	22
@@ -73,13 +74,18 @@ namespace Filter {
 				uint32_t floorY = y_contrib[y].floor;
 				uint32_t iFracY = y_contrib[y].frac;
 				uint32_t iFracYinv	= y_contrib[y].frac_inv;
+				const uint32_t maxY = static_cast<uint32_t>(std::max(1, source.Dimensions.Height) - 1);
+				const uint32_t floorY1 = std::min<uint32_t>(floorY + 1, maxY);
+				const uint32_t maxX = static_cast<uint32_t>(std::max(1, source.Dimensions.Width) - 1);
 
 				const T* currSourceScanUpper = reinterpret_cast<T*>(source.BufferData + floorY * source.Stride);
-				const T* currSourceScanLower = reinterpret_cast<T*>(source.BufferData + (floorY + 1) * source.Stride);
+				const T* currSourceScanLower = reinterpret_cast<T*>(source.BufferData + floorY1 * source.Stride);
 
 				uint32_t* currDestPixel = reinterpret_cast<uint32_t*>(destCurrentScanlinePtr);
 
 				for(int x = 0; x < rw; ++x) {
+					const uint32_t floorX = x_contrib[x].floor;
+					const uint32_t floorX1 = std::min<uint32_t>(floorX + 1, maxX);
 					uint32_t iFracX	= x_contrib[x].frac;
 					uint32_t iFracXinv	= x_contrib[x].frac_inv;
 					uint32_t fUL		= (iFracXinv * iFracYinv);
@@ -88,10 +94,10 @@ namespace Filter {
 					uint32_t fBR		= (iFracX * iFracY);
 
 					*(currDestPixel++) = pixelConverter.Assemble(
-						currSourceScanUpper[x_contrib[x].floor], fUL,
-						currSourceScanUpper[x_contrib[x].floor + 1], fUR,
-						currSourceScanLower[x_contrib[x].floor], fBL,
-						currSourceScanLower[x_contrib[x].floor + 1], fBR);
+						currSourceScanUpper[floorX], fUL,
+						currSourceScanUpper[floorX1], fUR,
+						currSourceScanLower[floorX], fBL,
+						currSourceScanLower[floorX1], fBR);
 				}
 				destCurrentScanlinePtr += dest.Stride;
 			}

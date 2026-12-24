@@ -92,17 +92,22 @@ namespace IO {
 			file->Open();
 		}
 		auto sz = file->Size();
-		std::vector<uint8_t> vec(sz);
-		file->ReadFull(&vec[0], sz);
+		std::vector<uint8_t> vec(static_cast<size_t>(sz));
+		if (sz > 0) {
+			file->ReadFull(vec.data(), static_cast<size_t>(sz));
+		}
 		return vec;
 	}
 
 	size_t ReadAppend(FileReader::Ptr reader, std::vector<uint8_t>& target, size_t count) {
 		auto left = reader->Size() - reader->Position();
-		auto num = std::min<size_t>(left, count);
+		auto num = std::min<size_t>(static_cast<size_t>(left), count);
+		if (num == 0) {
+			return 0;
+		}
 		auto pos = target.size();
 		target.resize(pos + num);
-		return reader->Read(&target[pos], num, 1);
+		return reader->Read(target.data() + pos, num, 1);
 	}
 
 	size_t ReadAppend(FileReader::Ptr reader, std::vector<uint8_t>& target) {

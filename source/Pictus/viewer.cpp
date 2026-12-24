@@ -640,6 +640,9 @@ namespace App {
 			}
 
 			auto resulting_name = stream->Rename(new_name, this);
+			if (resulting_name.empty()) {
+				return;
+			}
 			m_cacher.RenamedImage(old_name, resulting_name);
 
 			UpdateImageInformation();

@@ -3,7 +3,8 @@
 
 namespace Img {
 	bool TGAHeader::LoadHeader(IO::FileReader::Ptr file) {
-		if (file->Size() - file->Position() < 19) {
+		const FileInt fileSize = file->Size();
+		if (fileSize - file->Position() < 19) {
 			return false;
 		}
 
@@ -35,20 +36,22 @@ namespace Img {
 
 		FileInt headerEnd = file->Position();
 
-		file->Seek(file->Size() - 26, IO::SeekMethod::Begin);
-		char footer[26];
-		file->ReadFull(footer, 26);
-		if (memcmp(footer + 8, "TRUEVISION-XFILE", 16) == 0) {
-			AttributesType = AT_UndefinedIgnore;
+		if (fileSize >= 26) {
+			file->Seek(fileSize - 26, IO::SeekMethod::Begin);
+			char footer[26];
+			file->ReadFull(footer, 26);
+			if (memcmp(footer + 8, "TRUEVISION-XFILE", 16) == 0) {
+				AttributesType = AT_UndefinedIgnore;
 
-			// New TGA format. See if there's an extension area
-			file->Seek(file->Size() - 26, IO::SeekMethod::Begin);
-			uint32_t offset = 0;
-			file->ReadFull(&offset, 4);
-			if (offset != 0) {
-				file->Seek(offset, IO::SeekMethod::Begin);
-				if (!ReadExtensionArea(file)) {
-					return false;
+				// New TGA format. See if there's an extension area
+				file->Seek(fileSize - 26, IO::SeekMethod::Begin);
+				uint32_t offset = 0;
+				file->ReadFull(&offset, 4);
+				if (offset != 0) {
+					file->Seek(offset, IO::SeekMethod::Begin);
+					if (!ReadExtensionArea(file)) {
+						return false;
+					}
 				}
 			}
 		}

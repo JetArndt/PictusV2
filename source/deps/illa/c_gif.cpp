@@ -148,7 +148,7 @@ namespace Img {
 	}
 
 	size_t CodecGIF::PerformEstimateMemory() {
-		return m_imageDescriptors->size() * Area(GetSize());
+		return m_imageDescriptors->size() * static_cast<size_t>(GetSize().Width) * static_cast<size_t>(GetSize().Height);
 	}
 
 	CodecGIF::CodecGIF():

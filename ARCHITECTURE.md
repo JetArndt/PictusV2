@@ -1,9 +1,10 @@
 # Pictus V2 Architecture
 
-Pictus V2 is a C++17 Windows image viewer built on wxWidgets, OpenGL, and
-header-only Boost utilities. The codebase is split into a thin platform shell,
-an application orchestration layer, reusable foundation/imaging libraries, and
-a Windows Explorer thumbnail provider.
+Pictus V2 is a C++17 Windows-first image viewer built on wxWidgets, OpenGL, and
+header-only Boost utilities. Linux and macOS support is planned; see
+[`PLATFORM_SUPPORT.md`](PLATFORM_SUPPORT.md). The codebase is split into a thin
+platform shell, an application orchestration layer, reusable
+foundation/imaging libraries, and a Windows Explorer thumbnail provider.
 
 ## Layers
 
@@ -106,8 +107,10 @@ cmake --build build
 ```
 
 The application target is `Pictus`, producing `build/bin/Pictus V2.exe`.
+The packaged Windows build is copied to `releases/Pictus V2.exe`.
 CMake generates localization tables from `source/Pictus/Res/lang.json` during
-the build.
+the build. See [`PLATFORM_SUPPORT.md`](PLATFORM_SUPPORT.md) for the Linux and
+macOS port plan.
 
 ## Line count
 
@@ -117,18 +120,18 @@ files are excluded. "Non-blank" excludes whitespace-only lines.
 
 | Area | Files | Lines | Non-blank |
 |---|---:|---:|---:|
-| Pictus app (`source/Pictus`) | 174 | 11,792 | 9,654 |
-| illa imaging library (`source/deps/illa`) | 174 | 10,615 | 8,687 |
+| Pictus app (`source/Pictus`) | 174 | 11,856 | 9,712 |
+| illa imaging library (`source/deps/illa`) | 175 | 10,834 | 8,897 |
 | Rust crate (`rust/pictus_core`) | 1 | 585 | 517 |
-| orz foundation library (`source/deps/orz`) | 62 | 3,382 | 2,721 |
+| orz foundation library (`source/deps/orz`) | 62 | 3,391 | 2,730 |
 | Metadata library (`source/deps/Metadata`) | 15 | 918 | 788 |
 | PictThumbs provider (`source/PictThumbs`) | 18 | 953 | 793 |
 | Tests and tools | 61 | 3,896 | 3,246 |
-| **Project subtotal (excl. vendored)** | **505** | **32,141** | **26,406** |
+| **Project subtotal (excl. vendored)** | **506** | **32,433** | **26,683** |
 | UnitTest++ (vendored) | 64 | 4,839 | 3,831 |
 | 3rdparty configs/scripts (vendored) | 15 | 4,172 | 3,419 |
-| **All source-like files** | **584** | **41,152** | **33,656** |
+| **All source-like files** | **585** | **41,444** | **33,933** |
 
 Production application/library/provider code alone (excluding tests/tools and
-vendored files): **444 files, 28,245 lines (23,160 non-blank)**.
+vendored files): **445 files, 28,537 lines (23,437 non-blank)**.
 CMake build files add another 14 files / ~390 lines.

@@ -27,7 +27,7 @@ namespace Img {
 			Log << "(Surface::CreateSurface) Too large surface requested, maximum axis size is " << ToAString(MaxSurfaceDim) << "\n";
 			throw std::bad_alloc();
 		}
-		if (format >= Format::Num) {
+		if (format == Format::Undefined || format >= Format::Num || EstimatePixelSize(format) == 0) {
 			DO_THROW(Err::InvalidParam, "Invalid format");
 		}
 		// TODO: Properly avoid overflow here rather than half-assing it
@@ -198,9 +198,32 @@ namespace Img {
 			DO_THROW(Err::InvalidParam, "onBlitSurfaceAlpha dest-type != ARGB8888 Not yet supported");
 		}
 
-		
+		int srcLeft = sourceAreaToCopy.Left();
+		int srcTop = sourceAreaToCopy.Top();
+		int dstLeft = destinationTopLeft.X;
+		int dstTop = destinationTopLeft.Y;
+		int width = sourceAreaToCopy.Width();
+		int height = sourceAreaToCopy.Height();
+		if (srcLeft < 0) { width += srcLeft; dstLeft -= srcLeft; srcLeft = 0; }
+		if (srcTop < 0) { height += srcTop; dstTop -= srcTop; srcTop = 0; }
+		if (dstLeft < 0) { width += dstLeft; srcLeft -= dstLeft; dstLeft = 0; }
+		if (dstTop < 0) { height += dstTop; srcTop -= dstTop; dstTop = 0; }
+		if (srcLeft + width > source->Width()) width = source->Width() - srcLeft;
+		if (srcTop + height > source->Height()) height = source->Height() - srcTop;
+		if (dstLeft + width > Width()) width = Width() - dstLeft;
+		if (dstTop + height > Height()) height = Height() - dstTop;
+		if (width <= 0 || height <= 0) {
+			return;
+		}
+
+		PointInt clippedSourceTopLeft(srcLeft, srcTop);
+		PointInt clippedDestTopLeft(dstLeft, dstTop);
+		SizeInt clippedSize(width, height);
+
 		LockedArea::Ptr lockedSource = source->LockSurface();
+		if (!lockedSource) return;
 		LockedArea::Ptr lockedDestination = LockSurface();
+		if (!lockedDestination) return;
 
 		Filter::FilterBuffer src(
 			source->GetSize(),
@@ -214,35 +237,70 @@ namespace Img {
 			lockedDestination->Buffer(),
 			lockedDestination->Stride());
 
-		Filter::Alpha::Crossblend(src, sourceAreaToCopy.TopLeft(), dst, destinationTopLeft, sourceAreaToCopy.Dimensions(), dst, destinationTopLeft);
+		Filter::Alpha::Crossblend(src, clippedSourceTopLeft, dst, clippedDestTopLeft, clippedSize, dst, clippedDestTopLeft);
 	}
 
 	void Surface::copyNoConversion(Surface::Ptr source, RectInt &sourceAreaToCopy, PointInt destinationTopLeft) {
-		LockedArea::Ptr lockedSource = source->LockSurface(sourceAreaToCopy, LockRead);
-		uint8_t* pOldDest = lockedSource->Buffer();
+		int srcLeft = sourceAreaToCopy.Left();
+		int srcTop = sourceAreaToCopy.Top();
+		int dstLeft = destinationTopLeft.X;
+		int dstTop = destinationTopLeft.Y;
+		int width = sourceAreaToCopy.Width();
+		int height = sourceAreaToCopy.Height();
+		if (srcLeft < 0) { width += srcLeft; dstLeft -= srcLeft; srcLeft = 0; }
+		if (srcTop < 0) { height += srcTop; dstTop -= srcTop; srcTop = 0; }
+		if (dstLeft < 0) { width += dstLeft; srcLeft -= dstLeft; dstLeft = 0; }
+		if (dstTop < 0) { height += dstTop; srcTop -= dstTop; dstTop = 0; }
+		if (srcLeft + width > source->Width()) width = source->Width() - srcLeft;
+		if (srcTop + height > source->Height()) height = source->Height() - srcTop;
+		if (dstLeft + width > Width()) width = Width() - dstLeft;
+		if (dstTop + height > Height()) height = Height() - dstTop;
+		if (width <= 0 || height <= 0) {
+			return;
+		}
 
-		LockedArea::Ptr lockedDestination = LockSurface(RectInt(destinationTopLeft, sourceAreaToCopy.Dimensions()));
+		RectInt clippedSource(PointInt(srcLeft, srcTop), SizeInt(width, height));
+		RectInt clippedDestination(PointInt(dstLeft, dstTop), SizeInt(width, height));
+
+		LockedArea::Ptr lockedSource = source->LockSurface(clippedSource, LockRead);
+		if (!lockedSource) return;
+		LockedArea::Ptr lockedDestination = LockSurface(clippedDestination);
+		if (!lockedDestination) return;
+		uint8_t* pOldDest = lockedSource->Buffer();
 		uint8_t* pNewDest = lockedDestination->Buffer();
 
-		int scans	= std::min(source->Height(), Height());
-		int width	= std::min(source->Width(), Width());
-		for (int i = 0; i < scans; ++i) {
-			memcpy(&pNewDest[i * lockedDestination->Stride()], &pOldDest[i * lockedSource->Stride()], width * PixelSize());
+		const size_t rowBytes = static_cast<size_t>(width) * static_cast<size_t>(PixelSize());
+		for (int i = 0; i < height; ++i) {
+			memcpy(pNewDest + static_cast<size_t>(i) * lockedDestination->Stride(),
+				pOldDest + static_cast<size_t>(i) * lockedSource->Stride(), rowBytes);
 		}
 	}
 
 	void Surface::copyConvertAnyTo32( Surface::Ptr source, RectInt &sourceAreaToCopy, PointInt destinationTopLeft ) {
-		auto clippedSourceArea = Geom::ClipSource<int>(
-			{ { 0, 0 }, GetSize() },
-			destinationTopLeft,
-			{ { 0, 0 }, source->GetSize() },
-			sourceAreaToCopy.TopLeft(),
-			sourceAreaToCopy.Dimensions());
+		int srcLeft = sourceAreaToCopy.Left();
+		int srcTop = sourceAreaToCopy.Top();
+		int dstLeft = destinationTopLeft.X;
+		int dstTop = destinationTopLeft.Y;
+		int width = sourceAreaToCopy.Width();
+		int height = sourceAreaToCopy.Height();
+		if (srcLeft < 0) { width += srcLeft; dstLeft -= srcLeft; srcLeft = 0; }
+		if (srcTop < 0) { height += srcTop; dstTop -= srcTop; srcTop = 0; }
+		if (dstLeft < 0) { width += dstLeft; srcLeft -= dstLeft; dstLeft = 0; }
+		if (dstTop < 0) { height += dstTop; srcTop -= dstTop; dstTop = 0; }
+		if (srcLeft + width > source->Width()) width = source->Width() - srcLeft;
+		if (srcTop + height > source->Height()) height = source->Height() - srcTop;
+		if (dstLeft + width > Width()) width = Width() - dstLeft;
+		if (dstTop + height > Height()) height = Height() - dstTop;
+		if (width <= 0 || height <= 0) {
+			return;
+		}
 
-		LockedArea::Ptr lockedDestination = LockSurface({ destinationTopLeft, clippedSourceArea.Dimensions() });
+		RectInt clippedSource(PointInt(srcLeft, srcTop), SizeInt(width, height));
+		LockedArea::Ptr lockedDestination = LockSurface(RectInt(PointInt(dstLeft, dstTop), SizeInt(width, height)));
+		if (!lockedDestination) return;
 		uint8_t* pNewDest = lockedDestination->Buffer();
 
-		source->CopyRectToBuffer(pNewDest, lockedDestination->Stride(), sourceAreaToCopy, Img::Color(0xff, 0xff, 0xff, 0xff), 0, 10, 10, false);
+		source->CopyRectToBuffer(pNewDest, static_cast<int>(lockedDestination->Stride()), clippedSource, Img::Color(0xff, 0xff, 0xff, 0xff), 0, 10, 10, false);
 	}
 
 	void Surface::onCopyAreaToBuffer(uint8_t* pDest, int strideDest, const RectInt& sourceRect, const Img::Color& bgrColor, int brightness, int contrast, int gamma, bool applyAlpha) {

@@ -37,7 +37,7 @@ namespace Img {
 
 	Surface::Ptr WebpImageComposer::ComposeCurrentSurface() {
 		std::lock_guard<std::mutex> l(m_mutFrames);
-		if (m_frames.empty())
+		if (m_frames.empty() || m_currFrame >= m_frames.size())
 		{
 			return nullptr;
 		}

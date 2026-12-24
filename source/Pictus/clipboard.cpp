@@ -5,6 +5,7 @@
 #include <wx/image.h>
 #include <wx/clipbrd.h>
 #include <boost/scoped_array.hpp>
+#include <limits>
 
 namespace App
 {
@@ -30,18 +31,50 @@ namespace App
 			unsigned char* alpha = nullptr;
 			try
 			{
+				if (size.Width <= 0 || size.Height <= 0)
+				{
+					wxTheClipboard->Close();
+					return false;
+				}
+
+				const size_t width = static_cast<size_t>(size.Width);
+				const size_t height = static_cast<size_t>(size.Height);
+				const size_t maxSize = std::numeric_limits<size_t>::max();
+				if (width > maxSize / height)
+				{
+					wxTheClipboard->Close();
+					return false;
+				}
+				const size_t pixelCount = width * height;
+				if (pixelCount > maxSize / 3 || pixelCount > maxSize / 4)
+				{
+					wxTheClipboard->Close();
+					return false;
+				}
+
 				// TODO: Handle rotation
-				rgb = (unsigned char*)malloc(size.Width * size.Height * 3);
+				rgb = static_cast<unsigned char*>(malloc(pixelCount * 3));
+				if (rgb == nullptr)
+				{
+					wxTheClipboard->Close();
+					return false;
+				}
 				if (HasAlpha(surface->GetFormat()))
 				{
-					alpha = (unsigned char*)malloc(size.Width * size.Height);
+					alpha = static_cast<unsigned char*>(malloc(pixelCount));
+					if (alpha == nullptr)
+					{
+						free(rgb);
+						wxTheClipboard->Close();
+						return false;
+					}
 				}
 
 				auto prgb = rgb;
 				auto palpha = alpha;
 
 				// wxWidgets wants the data split into RGB and alpha. This isn't very efficient, but not much to do other than hacking wxWidgets
-				boost::scoped_array<uint8_t> pBuf(new uint8_t[size.Width * 4]);
+				boost::scoped_array<uint8_t> pBuf(new uint8_t[width * 4]);
 				for (auto y = 0; y < size.Height; y++) {
 					auto iidx = 0;
 					surface->CopyRectToBuffer(
