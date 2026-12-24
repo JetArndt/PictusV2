@@ -74,4 +74,71 @@ SUITE(Filters_Resample)
 		Scale::AutoFilter(Mode::Bilinear, m_bufferSource.filterBuffer, m_bufferDestination.filterBuffer, m_regionDefault, Img::Format::ARGB8888, 2.0f);
 		CHECK_EQUAL(CheckPaddingUntouched(m_bufferDestination, DestinationPadding), true);
 	}
+
+	TEST(DirectCopy_ConvertsPackedFormats)
+	{
+		uint16_t src1555[] = { 0x7fff, 0x8000, 0x03e0, 0x001f };
+		uint32_t dst1555[4] = {};
+		FilterBuffer src, dst;
+		src.Construct(SizeInt(2, 2), 2, reinterpret_cast<uint8_t*>(src1555), 4);
+		dst.Construct(SizeInt(2, 2), 4, reinterpret_cast<uint8_t*>(dst1555), 8);
+		Scale::AutoFilter(Mode::DirectCopy, src, dst, RectInt(PointInt(0, 0), SizeInt(2, 2)), Img::Format::ARGB1555, 1.0f);
+		CHECK_EQUAL(0x00ffffffu, dst1555[0]);
+		CHECK_EQUAL(0xff000000u, dst1555[1]);
+		CHECK_EQUAL(0x0000ff00u, dst1555[2]);
+		CHECK_EQUAL(0x000000ffu, dst1555[3]);
+
+		uint16_t src565[] = { 0xf800, 0x07e0, 0x001f, 0x0000 };
+		uint32_t dst565[4] = {};
+		src.Construct(SizeInt(2, 2), 2, reinterpret_cast<uint8_t*>(src565), 4);
+		dst.Construct(SizeInt(2, 2), 4, reinterpret_cast<uint8_t*>(dst565), 8);
+		Scale::AutoFilter(Mode::DirectCopy, src, dst, RectInt(PointInt(0, 0), SizeInt(2, 2)), Img::Format::RGB565, 1.0f);
+		CHECK_EQUAL(0xffff0000u, dst565[0]);
+		CHECK_EQUAL(0xff00ff00u, dst565[1]);
+		CHECK_EQUAL(0xff0000ffu, dst565[2]);
+		CHECK_EQUAL(0xff000000u, dst565[3]);
+	}
+
+	TEST(DirectCopy_ConvertsIndexedPalette)
+	{
+		uint8_t srcIndexed[] = { 0, 1, 2, 0 };
+		uint32_t dstIndexed[4] = {};
+		Img::Palette palette;
+		palette.Color(0, Img::Color(0x11, 0x22, 0x33, 0x44));
+		palette.Color(1, Img::Color(0x55, 0x66, 0x77, 0x88));
+		palette.Color(2, Img::Color(0x99, 0xaa, 0xbb, 0xcc));
+		FilterBuffer src, dst;
+		src.Construct(SizeInt(2, 2), 1, srcIndexed, 2, palette);
+		dst.Construct(SizeInt(2, 2), 4, reinterpret_cast<uint8_t*>(dstIndexed), 8);
+		Scale::AutoFilter(Mode::DirectCopy, src, dst, RectInt(PointInt(0, 0), SizeInt(2, 2)), Img::Format::Index8, 1.0f);
+		CHECK_EQUAL(0x11223344u, dstIndexed[0]);
+		CHECK_EQUAL(0x55667788u, dstIndexed[1]);
+		CHECK_EQUAL(0x99aabbccu, dstIndexed[2]);
+		CHECK_EQUAL(0x11223344u, dstIndexed[3]);
+	}
+
+	TEST(NearestNeighbor_RepeatsAndConvertsPixels)
+	{
+		uint32_t src[] = { 0x11223344, 0x55667788, 0x99aabbcc, 0xddeeff00 };
+		uint32_t dst[16] = {};
+		FilterBuffer srcFb, dstFb;
+		srcFb.Construct(SizeInt(2, 2), 4, reinterpret_cast<uint8_t*>(src), 8);
+		dstFb.Construct(SizeInt(4, 4), 4, reinterpret_cast<uint8_t*>(dst), 16);
+		Scale::AutoFilter(Mode::NearestNeighbor, srcFb, dstFb, RectInt(PointInt(0, 0), SizeInt(4, 4)), Img::Format::ARGB8888, 2.0f);
+		for (int y = 0; y < 4; ++y) {
+			for (int x = 0; x < 4; ++x) {
+				CHECK_EQUAL(src[(y / 2) * 2 + (x / 2)], dst[y * 4 + x]);
+			}
+		}
+
+		uint16_t src1555[] = { 0xfc00, 0x03e0, 0x001f, 0x8000 };
+		uint32_t dst1555[16] = {};
+		srcFb.Construct(SizeInt(2, 2), 2, reinterpret_cast<uint8_t*>(src1555), 4);
+		dstFb.Construct(SizeInt(4, 4), 4, reinterpret_cast<uint8_t*>(dst1555), 16);
+		Scale::AutoFilter(Mode::NearestNeighbor, srcFb, dstFb, RectInt(PointInt(0, 0), SizeInt(4, 4)), Img::Format::ARGB1555, 2.0f);
+		CHECK_EQUAL(0xffff0000u, dst1555[0]);
+		CHECK_EQUAL(0x0000ff00u, dst1555[2]);
+		CHECK_EQUAL(0x000000ffu, dst1555[8]);
+		CHECK_EQUAL(0xff000000u, dst1555[10]);
+	}
 }

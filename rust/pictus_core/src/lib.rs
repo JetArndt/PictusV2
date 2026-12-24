@@ -159,6 +159,227 @@ struct ColorI32 {
     b: i32,
 }
 
+const FORMAT_ARGB8888: i32 = 1;
+const FORMAT_XRGB8888: i32 = 2;
+const FORMAT_ARGB1555: i32 = 3;
+const FORMAT_XRGB1555: i32 = 4;
+const FORMAT_RGB565: i32 = 5;
+const FORMAT_INDEX8: i32 = 6;
+
+#[inline(always)]
+fn channel5_to_8(value: u32) -> u32 {
+    (value << 3) | (value >> 2)
+}
+
+#[inline(always)]
+fn channel6_to_8(value: u32) -> u32 {
+    (value << 2) | (value >> 4)
+}
+
+#[inline(always)]
+fn argb1555_to_argb8888(src: u16) -> u32 {
+    let value = src as u32;
+    let alpha = ((value >> 15) & 1) * 255;
+    let red = channel5_to_8((value >> 10) & 0x1f);
+    let green = channel5_to_8((value >> 5) & 0x1f);
+    let blue = channel5_to_8(value & 0x1f);
+    to_argb(alpha, red, green, blue)
+}
+
+#[inline(always)]
+fn xrgb1555_to_argb8888(src: u16) -> u32 {
+    let value = src as u32;
+    let red = channel5_to_8((value >> 10) & 0x1f);
+    let green = channel5_to_8((value >> 5) & 0x1f);
+    let blue = channel5_to_8(value & 0x1f);
+    to_argb(255, red, green, blue)
+}
+
+#[inline(always)]
+fn rgb565_to_argb8888(src: u16) -> u32 {
+    let value = src as u32;
+    let red = channel5_to_8((value >> 11) & 0x1f);
+    let green = channel6_to_8((value >> 5) & 0x3f);
+    let blue = channel5_to_8(value & 0x1f);
+    to_argb(255, red, green, blue)
+}
+
+#[inline(always)]
+unsafe fn palette_color(palette: *const ColorI32, index: u8) -> u32 {
+    let color = ptr::read_unaligned(palette.add(index as usize));
+    to_argb(color.a as u32, color.r as u32, color.g as u32, color.b as u32)
+}
+
+#[inline(always)]
+fn is_supported_scale_format(format: i32) -> bool {
+    format >= FORMAT_ARGB8888 && format <= FORMAT_INDEX8
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn pictus_direct_copy(
+    source: *const u8,
+    source_stride: usize,
+    dest: *mut u8,
+    dest_stride: usize,
+    left: i32,
+    top: i32,
+    width: i32,
+    height: i32,
+    format: i32,
+    palette: *const ColorI32,
+) {
+    if source.is_null()
+        || dest.is_null()
+        || width <= 0
+        || height <= 0
+        || !is_supported_scale_format(format)
+        || (format == FORMAT_INDEX8 && palette.is_null())
+    {
+        return;
+    }
+
+    if format == FORMAT_ARGB8888 || format == FORMAT_XRGB8888 {
+        let row_bytes = (width as usize) * 4;
+        let source_offset =
+            (top as isize) * (source_stride as isize) + (left as isize) * 4;
+        let mut source_row = source.wrapping_offset(source_offset);
+        let mut dest_row = dest;
+        let mut y = 0;
+        while y < height {
+            ptr::copy_nonoverlapping(source_row, dest_row, row_bytes);
+            source_row = source_row.add(source_stride);
+            dest_row = dest_row.add(dest_stride);
+            y += 1;
+        }
+        return;
+    }
+
+    if format == FORMAT_ARGB1555 || format == FORMAT_XRGB1555 || format == FORMAT_RGB565 {
+        let source_stride_pixels = source_stride / 2;
+        let dest_stride_pixels = dest_stride / 4;
+        let mut source_index =
+            (top as isize) * (source_stride_pixels as isize) + (left as isize);
+        let mut dest_index: isize = 0;
+        let mut y = 0;
+        while y < height {
+            let mut x = 0;
+            while x < width {
+                let value = ptr::read_unaligned((source as *const u16).offset(source_index));
+                let converted = if format == FORMAT_ARGB1555 {
+                    argb1555_to_argb8888(value)
+                } else if format == FORMAT_XRGB1555 {
+                    xrgb1555_to_argb8888(value)
+                } else {
+                    rgb565_to_argb8888(value)
+                };
+                ptr::write_unaligned((dest as *mut u32).offset(dest_index), converted);
+                source_index += 1;
+                dest_index += 1;
+                x += 1;
+            }
+            source_index += source_stride_pixels as isize - width as isize;
+            dest_index += dest_stride_pixels as isize - width as isize;
+            y += 1;
+        }
+        return;
+    }
+
+    let dest_stride_pixels = dest_stride / 4;
+    let mut source_index =
+        (top as isize) * (source_stride as isize) + (left as isize);
+    let mut dest_index: isize = 0;
+    let mut y = 0;
+    while y < height {
+        let mut x = 0;
+        while x < width {
+            let index = *source.offset(source_index);
+            ptr::write_unaligned(
+                (dest as *mut u32).offset(dest_index),
+                palette_color(palette, index),
+            );
+            source_index += 1;
+            dest_index += 1;
+            x += 1;
+        }
+        source_index += source_stride as isize - width as isize;
+        dest_index += dest_stride_pixels as isize - width as isize;
+        y += 1;
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn pictus_nearest_neighbor(
+    source: *const u8,
+    source_stride: usize,
+    dest: *mut u8,
+    dest_stride: usize,
+    left: i32,
+    top: i32,
+    width: i32,
+    height: i32,
+    format: i32,
+    palette: *const ColorI32,
+    zoom: f32,
+) {
+    if source.is_null()
+        || dest.is_null()
+        || width <= 0
+        || height <= 0
+        || zoom <= 0.0
+        || !is_supported_scale_format(format)
+        || (format == FORMAT_INDEX8 && palette.is_null())
+    {
+        return;
+    }
+
+    let (mul, shift) = if zoom > 10.0 {
+        (262144.0f32, 18u32)
+    } else {
+        (2048.0f32, 11u32)
+    };
+    let x_step = (mul / zoom) as i32;
+    let x_start = x_step.wrapping_mul(left);
+
+    let mut dest_row = dest;
+    let mut y = 0;
+    while y < height {
+        let source_y = (((top + y) as f32) / zoom) as usize;
+        let source_row = source.wrapping_add(source_y.wrapping_mul(source_stride));
+        let mut dest_pixel = dest_row as *mut u32;
+        let mut source_offset = x_start as usize;
+
+        let mut x = 0;
+        while x < width {
+            let source_index = (source_offset >> shift) as usize;
+            let converted = if format == FORMAT_ARGB8888 || format == FORMAT_XRGB8888 {
+                ptr::read_unaligned(source_row.add(source_index * 4) as *const u32)
+            } else if format == FORMAT_ARGB1555 {
+                argb1555_to_argb8888(ptr::read_unaligned(
+                    source_row.add(source_index * 2) as *const u16,
+                ))
+            } else if format == FORMAT_XRGB1555 {
+                xrgb1555_to_argb8888(ptr::read_unaligned(
+                    source_row.add(source_index * 2) as *const u16,
+                ))
+            } else if format == FORMAT_RGB565 {
+                rgb565_to_argb8888(ptr::read_unaligned(
+                    source_row.add(source_index * 2) as *const u16,
+                ))
+            } else {
+                palette_color(palette, *source_row.add(source_index))
+            };
+
+            ptr::write_unaligned(dest_pixel, converted);
+            dest_pixel = dest_pixel.add(1);
+            source_offset = source_offset.wrapping_add(x_step as usize);
+            x += 1;
+        }
+
+        dest_row = dest_row.add(dest_stride);
+        y += 1;
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn pictus_crossblend(
     a: *const u8,

@@ -12,7 +12,7 @@ a Windows Explorer thumbnail provider.
 | Application | `source/Pictus` | wxWidgets entry point, viewer window, viewport, settings UI, image cache orchestration, OpenGL rendering, native IPC, window composition, clipboard, wallpaper, and platform glue. |
 | Thumbnail provider | `source/PictThumbs` | COM in-process thumbnail handler for Windows Explorer. Uses the `illa` decoders and a restricted codec set. |
 | Imaging library | `source/deps/illa` | Codec factories (`c_*`), image/surface model, metadata extraction, image composition (GIF/static), resampling and pixel filters. Hot pixel filters are delegated to the Rust `pictus_core` static library. |
-| Rust core | `rust/pictus_core` | `no_std` Rust staticlib implementing ARGB pixel filters (brightness/contrast, gamma, solid-color blending, crossblend, premultiply, set-alpha, indexed color key) exposed through a C ABI. |
+| Rust core | `rust/pictus_core` | `no_std` Rust staticlib implementing ARGB pixel filters (brightness/contrast, gamma, solid-color blending, crossblend, premultiply, set-alpha, indexed color key, direct copy, nearest-neighbor scaling) exposed through a C ABI. |
 | Metadata library | `source/deps/Metadata` | Format-neutral metadata document plus EXIF parsing/conversion. |
 | Foundation library | `source/deps/orz` | Streams, file/folder access and monitoring, geometry/math, logging, localization, threading, and Win32/POSIX abstractions. |
 | Tests/tools | `source/orzTest`, `illaTest`, `pictustest`, `MetadataTest`, `LoadTest`, `FilterTest`, `Stresser`, `ThumbDisplay` | Regression tests and manual/stress utilities. |
@@ -118,17 +118,17 @@ files are excluded. "Non-blank" excludes whitespace-only lines.
 | Area | Files | Lines | Non-blank |
 |---|---:|---:|---:|
 | Pictus app (`source/Pictus`) | 174 | 11,792 | 9,654 |
-| illa imaging library (`source/deps/illa`) | 174 | 10,699 | 8,749 |
-| Rust crate (`rust/pictus_core`) | 1 | 364 | 314 |
+| illa imaging library (`source/deps/illa`) | 174 | 10,615 | 8,687 |
+| Rust crate (`rust/pictus_core`) | 1 | 585 | 517 |
 | orz foundation library (`source/deps/orz`) | 62 | 3,382 | 2,721 |
 | Metadata library (`source/deps/Metadata`) | 15 | 918 | 788 |
-| PictThumbs provider (`source/PictThumbs`) | 18 | 874 | 697 |
-| Tests and tools | 61 | 3,829 | 3,184 |
-| **Project subtotal (excl. vendored)** | **505** | **31,858** | **26,107** |
+| PictThumbs provider (`source/PictThumbs`) | 18 | 953 | 793 |
+| Tests and tools | 61 | 3,896 | 3,246 |
+| **Project subtotal (excl. vendored)** | **505** | **32,141** | **26,406** |
 | UnitTest++ (vendored) | 64 | 4,839 | 3,831 |
 | 3rdparty configs/scripts (vendored) | 15 | 4,172 | 3,419 |
-| **All source-like files** | **584** | **40,869** | **33,357** |
+| **All source-like files** | **584** | **41,152** | **33,656** |
 
 Production application/library/provider code alone (excluding tests/tools and
-vendored files): **444 files, 28,029 lines (22,923 non-blank)**.
+vendored files): **444 files, 28,245 lines (23,160 non-blank)**.
 CMake build files add another 14 files / ~390 lines.

@@ -87,6 +87,31 @@ extern "C" {
 		int32_t destY,
 		const void* palette,
 		uint8_t colorKey);
+
+	void pictus_direct_copy(
+		const uint8_t* source,
+		size_t sourceStride,
+		uint8_t* dest,
+		size_t destStride,
+		int32_t left,
+		int32_t top,
+		int32_t width,
+		int32_t height,
+		int32_t format,
+		const void* palette);
+
+	void pictus_nearest_neighbor(
+		const uint8_t* source,
+		size_t sourceStride,
+		uint8_t* dest,
+		size_t destStride,
+		int32_t left,
+		int32_t top,
+		int32_t width,
+		int32_t height,
+		int32_t format,
+		const void* palette,
+		float zoom);
 }
 
 #endif
