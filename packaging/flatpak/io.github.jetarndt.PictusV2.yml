@@ -1,0 +1,91 @@
+app-id: io.github.jetarndt.PictusV2
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: pictus-v2
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  - --filesystem=host
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+
+modules:
+  - name: glew
+    buildsystem: simple
+    build-commands:
+      # GLEW 2.2's CMake check for the EGL target is inverted with modern
+      # CMake; patch it so we can build the EGL backend used by wxGLCanvas.
+      - sed -i 's/if (OpenGL::EGL)/if (FALSE)/' build/cmake/CMakeLists.txt
+      - cmake -S build/cmake -B glew-build -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_UTILS=OFF -DBUILD_SHARED_LIBS=ON -DGLEW_EGL=ON -DCMAKE_BUILD_TYPE=Release
+      - cmake --build glew-build -j $FLATPAK_BUILDER_N_JOBS
+      - cmake --install glew-build
+    sources:
+      - type: archive
+        url: https://github.com/nigels-com/glew/releases/download/glew-2.2.0/glew-2.2.0.tgz
+        sha256: d4fc82893cfb00109578d0a1a2337fb8ca335b3ceccf97b97e5cc7f08e4353e1
+
+  - name: glu
+    buildsystem: meson
+    config-opts:
+      - -Dgl_provider=gl
+    sources:
+      - type: archive
+        url: https://archive.mesa3d.org/glu/glu-9.0.3.tar.xz
+        sha256: bd43fe12f374b1192eb15fe20e45ff456b9bc26ab57f0eee919f96ca0f8a330f
+
+  - name: wxwidgets
+    buildsystem: simple
+    build-commands:
+      - ./configure --prefix=/app --libdir=/app/lib --with-gtk=3 --with-opengl --disable-debug --disable-splash --disable-tests --disable-precomp-headers --disable-rpath --without-gnomevfs --disable-mediactrl --disable-webview --disable-html --disable-richtext --disable-ribbon --disable-propgrid --disable-stc --disable-xrc --disable-aui --disable-svg --disable-protocols --disable-sockets --disable-ipc --disable-webrequest --disable-fswatcher
+      - make -j$FLATPAK_BUILDER_N_JOBS
+      - make install
+    sources:
+      - type: archive
+        url: https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.8/wxWidgets-3.2.8.tar.bz2
+        sha256: c74784904109d7229e6894c85cfa068f1106a4a07c144afd78af41f373ee0fe6
+
+  - name: boost
+    buildsystem: simple
+    build-commands:
+      - install -d /app/include
+      - cp -a boost /app/include/
+    sources:
+      - type: archive
+        url: https://archives.boost.io/release/1.86.0/source/boost_1_86_0.tar.bz2
+        sha256: 1bed88e40401b2cb7a1f76d4bab499e352fa4d0c5f31c0dbae64e24d34d7513b
+
+  - name: pictus-v2
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/pictus-v2/.cargo
+    build-commands:
+      - cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_PREFIX_PATH=/app -DBOOST_ROOT=/app -DBoost_INCLUDE_DIR=/app/include
+      - cmake --build build --target Pictus -j $FLATPAK_BUILDER_N_JOBS
+      - install -Dm755 build/bin/pictus-v2 /app/bin/pictus-v2
+      - install -Dm644 packaging/flatpak/io.github.jetarndt.PictusV2.desktop /app/share/applications/io.github.jetarndt.PictusV2.desktop
+      - install -Dm644 packaging/flatpak/io.github.jetarndt.PictusV2.png /app/share/icons/hicolor/256x256/apps/io.github.jetarndt.PictusV2.png
+      - install -Dm644 packaging/flatpak/io.github.jetarndt.PictusV2.metainfo.xml /app/share/metainfo/io.github.jetarndt.PictusV2.metainfo.xml
+      - rm -rf /app/include /app/lib/wx /app/lib/cmake /app/lib/pkgconfig /app/bin/wx-config /app/bin/wxrc*
+      - rm -f /app/lib/libGLEW.a /app/lib/libGLU.a
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - .git
+          - build
+          - build-static
+          - build-dir
+          - releases
+          - bin
+          - build.log
+          - staticcfg.log
+          - staticbuild.log

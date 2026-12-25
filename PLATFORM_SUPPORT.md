@@ -8,9 +8,14 @@ Linux and macOS builds while keeping Windows as the reference platform.
 
 - Builds on Debian 13 (Trixie) x86_64 with wxWidgets 3.2 (GTK3), OpenGL/GLEW,
   the system image libraries, GLib/GIO, and Rust/Cargo.
-- Packages as `releases/pictus-v2_1.7.0_amd64.deb`.
-- Tested by installing the `.deb` and launching `/usr/bin/pictus-v2` under
-  Xvfb with Mesa software OpenGL in a VirtualBox VM.
+- Packages as `releases/pictus-v2_1.7.0_amd64.deb` and
+  `releases/pictus-v2_1.7.0_x86_64.flatpak`.
+- Both packages were tested by installing them and launching the app under
+  Xvfb with Mesa software OpenGL in a VirtualBox VM. The Flatpak bundle was
+  also tested via uninstall + fresh install from the `.flatpak` bundle.
+- Flatpak manifest: `packaging/flatpak/io.github.jetarndt.PictusV2.yml`
+  (GNOME 50 runtime, bundled EGL-enabled GLEW, GLU, wxWidgets 3.2.8, Boost
+  headers, and the Pictus V2 Rust/C++ build).
 - Linux fallbacks currently implemented: theme colors without Win32 DWM,
   solid window background (see-through falls back to solid), native file ops,
   desktop launcher/icon, and default application opening for the file manager.
@@ -177,11 +182,44 @@ The package is written to `releases/pictus-v2_<version>_<arch>.deb`.
 runtime dependencies and installs the `.desktop` file, icon, binary, and
 copyright file.
 
+### Flatpak package (preview)
+
+Install the Flathub runtime/SDK and Rust SDK extension once:
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flathub org.gnome.Platform//50 org.gnome.Sdk//50 \
+  org.freedesktop.Sdk.Extension.rust-stable//25.08
+```
+
+Build, install, and package the Flatpak:
+
+```sh
+flatpak-builder --user --install --force-clean --disable-rofiles-fuse \
+  build-dir packaging/flatpak/io.github.jetarndt.PictusV2.yml
+flatpak run io.github.jetarndt.PictusV2
+flatpak build-bundle --runtime-repo=https://flathub.org/repo/flathub.flatpakrepo \
+  ~/.local/share/flatpak/repo releases/pictus-v2_1.7.0_x86_64.flatpak \
+  io.github.jetarndt.PictusV2 master
+```
+
+Install the resulting bundle on another system with:
+
+```sh
+flatpak install --user ./pictus-v2_1.7.0_x86_64.flatpak
+flatpak run io.github.jetarndt.PictusV2
+```
+
+The Flatpak module builds GLU, EGL-enabled GLEW, wxWidgets 3.2.8 with GTK3
+OpenGL support, Boost headers, and Pictus V2 inside the GNOME SDK, then removes
+development headers and static libraries before export.
+
 ## Near-term checklist
 
 - [x] Gate Windows-only CMake sources/resources and add cross-platform fallbacks.
 - [x] Build Linux `Pictus` target with wxWidgets/OpenGL and package a `.deb`.
 - [x] Install and smoke-test the `.deb` in a VM.
+- [x] Build a Flatpak manifest and bundle; install and smoke-test the bundle in a VM.
 - [ ] Implement Linux folder monitoring and POSIX single-instance forwarding.
 - [ ] Add GitHub Actions matrix for Windows/Linux/macOS.
 - [ ] Add macOS `orz` platform layer and `.app` packaging.

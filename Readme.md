@@ -11,6 +11,9 @@
   <a href="releases/pictus-v2_1.7.0_amd64.deb">
     <img src="https://img.shields.io/badge/Download-.deb%20for%20Linux-E95420?style=for-the-badge&logo=debian" alt="Download Pictus V2 .deb for Linux">
   </a>
+  <a href="releases/pictus-v2_1.7.0_x86_64.flatpak">
+    <img src="https://img.shields.io/badge/Download-Flatpak%20for%20Linux-4A90E2?style=for-the-badge&logo=flatpak&logoColor=white" alt="Download Pictus V2 Flatpak for Linux">
+  </a>
 </p>
 
 Pictus V2 is a **continued fork** of [Pictus](https://github.com/poppeman/Pictus) by Pontus Mårdnäs.
@@ -34,16 +37,25 @@ A compiled Windows x64 build is included in the [`releases`](releases) folder:
 2. Put it in any folder you like and run it. No installer or extra DLLs are required.
 3. On first launch Windows may show a SmartScreen prompt for an unsigned build; choose **More info → Run anyway** if you trust the download.
 
-### Linux preview (.deb)
+### Linux preview (.deb / Flatpak)
 
-An experimental Debian/Ubuntu x86_64 package is available at **[`releases/pictus-v2_1.7.0_amd64.deb`](releases/pictus-v2_1.7.0_amd64.deb)**:
+Experimental x86_64 Linux packages are available in two formats:
+
+**Debian/Ubuntu `.deb`** — **[`releases/pictus-v2_1.7.0_amd64.deb`](releases/pictus-v2_1.7.0_amd64.deb)**
 
 ```sh
 sudo apt install ./pictus-v2_1.7.0_amd64.deb
 pictus-v2
 ```
 
-The `.deb` was built and smoke-tested on Debian 13 x86_64 in a VirtualBox VM.
+**Flatpak bundle** — **[`releases/pictus-v2_1.7.0_x86_64.flatpak`](releases/pictus-v2_1.7.0_x86_64.flatpak)**
+
+```sh
+flatpak install --user ./pictus-v2_1.7.0_x86_64.flatpak
+flatpak run io.github.jetarndt.PictusV2
+```
+
+The Flatpak uses the `org.gnome.Platform//50` runtime from Flathub (the bundle points to the Flathub runtime repository for automatic runtime installation). Both packages were built and smoke-tested on Debian 13 x86_64 in a VirtualBox VM.
 See [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md) for current Linux limitations and the macOS plan.
 
 ### Platform support
@@ -51,7 +63,7 @@ See [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md) for current Linux limitations and
 | Platform | Status |
 |---|---|
 | Windows 10/11 (x64) | **Supported** — standalone build in [`releases/Pictus V2.exe`](releases/Pictus%20V2.exe) |
-| Linux (x64) | **Experimental preview** — `.deb` in [`releases/`](releases), tested on Debian 13 x86_64 |
+| Linux (x64) | **Experimental preview** — `.deb` and `.flatpak` in [`releases/`](releases), tested on Debian 13 x86_64 |
 | Linux (arm64) | Planned — see the [Linux and macOS support plan](PLATFORM_SUPPORT.md) |
 | macOS (Intel / Apple silicon) | Planned — see the [Linux and macOS support plan](PLATFORM_SUPPORT.md) |
 

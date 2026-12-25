@@ -21,7 +21,10 @@ namespace Hw3D
 			DO_THROW(Err::CriticalError, "OpenGlContext::Activate: target was not a wxGLCanvas object");
 		}
 
-		m_context->SetCurrent(*m_currentTarget);
+		if (!m_context->SetCurrent(*m_currentTarget))
+		{
+			DO_THROW(Err::CriticalError, "OpenGlContext::Activate: failed to activate OpenGL context");
+		}
 
 		InitializeContext();
 	}
@@ -151,9 +154,11 @@ namespace Hw3D
 			}
 		};
 
-		if (glewInit() != GLEW_OK)
+		GLenum glewStatus = glewInit();
+		if (glewStatus != GLEW_OK)
 		{
-			DO_THROW(Err::CriticalError, "Failed initializing GLEW");
+			const GLubyte* message = glewGetErrorString(glewStatus);
+			DO_THROW(Err::CriticalError, std::string("Failed initializing GLEW: ") + (message != nullptr ? reinterpret_cast<const char*>(message) : "unknown"));
 		}
 		glGenBuffers(1, &m_vbo);
 		checkGl("glGenBuffers");

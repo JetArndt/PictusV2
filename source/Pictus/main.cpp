@@ -8,6 +8,8 @@
 #include "ipc_client.h"
 #include "ipc_server.h"
 #include "theme.h"
+#include <cstdio>
+#include <exception>
 #include <memory>
 
 #include <wx/app.h>
@@ -19,6 +21,20 @@ const wchar_t* ClassName = L"PictusV2MainMutex";
 class MyApp:public wxApp
 {
 public:
+	void OnUnhandledException() override
+	{
+		try {
+			throw;
+		}
+		catch (const std::exception& e) {
+			std::fprintf(stderr, "Unhandled exception: %s\n", e.what());
+		}
+		catch (...) {
+			std::fprintf(stderr, "Unhandled non-standard exception\n");
+		}
+		std::fflush(stderr);
+	}
+
 	bool OnInit() override
 	{
 		SetVendorName("Poppeman");
@@ -62,9 +78,9 @@ private:
 			return EXIT_SUCCESS;
 		}
 
-		cfs.AddBuiltinCodecs();
-
 		try {
+			cfs.AddBuiltinCodecs();
+
 			auto cfg = Reg::Load(App::cg_SettingsLocation);
 			Win::ApplyAppTheme(cfg.View.DarkMode);
 

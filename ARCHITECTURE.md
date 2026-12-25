@@ -109,8 +109,9 @@ cmake --build build
 The application target is `Pictus`, producing `build/bin/Pictus V2.exe` on
 Windows and `build/bin/pictus-v2` on Linux. The packaged Windows build is
 copied to `releases/Pictus V2.exe`; Linux packages are built with
-`packaging/linux/make_deb.sh`. CMake generates localization tables from
-`source/Pictus/Res/lang.json` during the build. See
+`packaging/linux/make_deb.sh` and
+`packaging/flatpak/io.github.jetarndt.PictusV2.yml`. CMake generates
+localization tables from `source/Pictus/Res/lang.json` during the build. See
 [`PLATFORM_SUPPORT.md`](PLATFORM_SUPPORT.md) for the Linux preview status and
 macOS port plan.
 
@@ -122,18 +123,18 @@ files are excluded. "Non-blank" excludes whitespace-only lines.
 
 | Area | Files | Lines | Non-blank |
 |---|---:|---:|---:|
-| Pictus app (`source/Pictus`) | 174 | 11,960 | 9,810 |
+| Pictus app (`source/Pictus`) | 174 | 11,981 | 9,830 |
 | illa imaging library (`source/deps/illa`) | 175 | 10,646 | 8,751 |
 | Rust crate (`rust/pictus_core`) | 1 | 1,099 | 1,010 |
 | orz foundation library (`source/deps/orz`) | 62 | 3,415 | 2,754 |
 | Metadata library (`source/deps/Metadata`) | 15 | 918 | 788 |
 | PictThumbs provider (`source/PictThumbs`) | 18 | 953 | 793 |
 | Tests and tools | 61 | 3,911 | 3,260 |
-| **Project subtotal (excl. vendored)** | **506** | **32,902** | **27,166** |
+| **Project subtotal (excl. vendored)** | **506** | **32,923** | **27,186** |
 | UnitTest++ (vendored) | 64 | 4,839 | 3,831 |
 | 3rdparty configs/scripts (vendored) | 15 | 4,172 | 3,419 |
-| **All source-like files** | **585** | **41,913** | **34,416** |
+| **All source-like files** | **585** | **41,934** | **34,436** |
 
 Production application/library/provider code alone (excluding tests/tools and
-vendored files): **445 files, 28,991 lines (23,906 non-blank)**.
+vendored files): **445 files, 29,012 lines (23,926 non-blank)**.
 CMake build files add another 14 files / ~390 lines.

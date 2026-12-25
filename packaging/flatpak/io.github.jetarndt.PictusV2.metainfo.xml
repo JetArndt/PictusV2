@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jetarndt.PictusV2</id>
+  <name>Pictus V2</name>
+  <summary>Fast, simple image viewer</summary>
+  <developer_name>JetArndt</developer_name>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Pictus V2 is a continued fork of Pictus, a fast image viewer designed to be
+      simple, responsive, and unobtrusive.
+    </p>
+    <p>
+      It supports common image formats, rotation, realtime color adjustments,
+      keyboard and mouse navigation, and a dark interface by default.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.jetarndt.PictusV2.desktop</launchable>
+  <provides>
+    <binary>pictus-v2</binary>
+  </provides>
+  <url type="homepage">https://github.com/JetArndt/PictusV2</url>
+  <url type="bugtracker">https://github.com/JetArndt/PictusV2/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.7.0" date="2026-12-25">
+      <description>
+        <p>Initial Flatpak preview with Rust image filters and Linux support.</p>
+      </description>
+    </release>
+  </releases>
+</component>
