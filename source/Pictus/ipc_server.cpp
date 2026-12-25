@@ -1,12 +1,13 @@
 #include "ipc_server.h"
 #include "viewer.h"
 
+#include <string>
+
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-
-#include <string>
 
 namespace IPC
 {
@@ -91,3 +92,26 @@ namespace IPC
 		return m_impl->window != nullptr;
 	}
 }
+#else
+namespace IPC
+{
+	struct OpenFileServer::Impl
+	{
+		App::Viewer* viewer = nullptr;
+	};
+
+	OpenFileServer::OpenFileServer(App::Viewer* viewer) :
+		m_impl(std::make_unique<Impl>())
+	{
+		m_impl->viewer = viewer;
+	}
+
+	OpenFileServer::~OpenFileServer() = default;
+
+	bool OpenFileServer::Create(const wchar_t*)
+	{
+		// TODO: listen on a Unix domain socket for forwarded opens.
+		return true;
+	}
+}
+#endif

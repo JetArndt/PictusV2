@@ -10,9 +10,8 @@ namespace Win {
 	using namespace Geom;
 
 	Geom::SizeInt Renderer::RenderAreaSize() {
-		int w, h;
-		TargetWindow()->GetClientSize(&w, &h);
-		return {w, h};
+		auto size = TargetWindow()->GetClientSize();
+		return {size.x, size.y};
 	}
 
 	Geom::SizeInt Renderer::TransformedRenderAreaSize() {

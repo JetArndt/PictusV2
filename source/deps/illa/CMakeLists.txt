@@ -28,4 +28,4 @@ add_custom_target(pictus_core_rust DEPENDS ${PICTUS_RUST_LIBRARY})
 
 add_library(illa STATIC ${ALL_CPP_SRCS} ${ALL_HEADER_SRCS} filter_rust.h)
 add_dependencies(illa pictus_core_rust)
-target_link_libraries(illa orz tiff jpeg png webp webpdemux Metadata ${Boost_LIBRARIES} ${PNG_LIBRARIES} ${TIFF_LIBRARIES} ${ZLIB_LIBRARIES} ${WEBP_LIBRARIES} ${JPEG_LIBRARIES} ${PICTUS_RUST_LIBRARY})
+target_link_libraries(illa orz tiff jpeg png webp webpdemux Metadata ${Boost_LIBRARIES} ${PNG_LIBRARIES} ${TIFF_LIBRARIES} ${ZLIB_LIBRARIES} ${WEBP_LIBRARIES} ${JPEG_LIBRARIES} ${PICTUS_RUST_LIBRARY} Threads::Threads)

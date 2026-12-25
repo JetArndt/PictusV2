@@ -42,8 +42,10 @@ namespace Reg {
 			if (r.Open()) {
 				auto sz = r.Size();
 				std::string data;
-				data.resize(sz);
-				r.ReadFull(&data[0], sz);
+				if (sz > 0) {
+					data.resize(static_cast<size_t>(sz));
+					r.ReadFull(data.data(), static_cast<size_t>(sz));
+				}
 
 				std::stringstream ss(data);
 

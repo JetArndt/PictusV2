@@ -2,6 +2,7 @@
 
 #include "orz/types.h"
 
+#ifdef _WIN32
 #include <windows.h>
 #include <WinInet.h>
 #include <ShlObj.h>
@@ -68,3 +69,16 @@ namespace Win
 		}
 	}
 }
+#else
+namespace Win
+{
+	namespace Wallpaper
+	{
+		bool ApplyWallpaper(const std::string&, Mode)
+		{
+			// TODO: FreeDesktop portal (Linux) / NSWorkspace (macOS).
+			return false;
+		}
+	}
+}
+#endif

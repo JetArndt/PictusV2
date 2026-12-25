@@ -1,8 +1,22 @@
 # Linux and macOS Support Plan
 
-Pictus V2 is currently a **Windows-only** release. This document describes the
-planned path to first-class Linux and macOS builds while keeping Windows as the
-reference platform.
+Pictus V2 is currently a **Windows-first** release, with an **experimental
+Linux x86_64 `.deb` preview**. This document describes the path to first-class
+Linux and macOS builds while keeping Windows as the reference platform.
+
+## Current Linux preview status
+
+- Builds on Debian 13 (Trixie) x86_64 with wxWidgets 3.2 (GTK3), OpenGL/GLEW,
+  the system image libraries, GLib/GIO, and Rust/Cargo.
+- Packages as `releases/pictus-v2_1.7.0_amd64.deb`.
+- Tested by installing the `.deb` and launching `/usr/bin/pictus-v2` under
+  Xvfb with Mesa software OpenGL in a VirtualBox VM.
+- Linux fallbacks currently implemented: theme colors without Win32 DWM,
+  solid window background (see-through falls back to solid), native file ops,
+  desktop launcher/icon, and default application opening for the file manager.
+- Still Windows-only or placeholder on Linux: folder-change monitoring (stub),
+  single-instance file forwarding (second-instance open is not forwarded yet),
+  wallpaper setting, and native desktop integration polish.
 
 ## Goals
 
@@ -139,11 +153,37 @@ reference platform.
 - No platform-specific headers leak into shared targets.
 - Release artifacts are downloadable from the README and reproducible in CI.
 
+## Linux build and packaging (preview)
+
+On Debian/Ubuntu, install the build dependencies:
+
+```sh
+sudo apt install build-essential cmake ninja-build pkg-config \
+  libwxgtk3.2-dev libglew-dev libgl1-mesa-dev \
+  libjpeg-dev libpng-dev libtiff-dev libwebp-dev zlib1g-dev \
+  libboost-dev libglib2.0-dev cargo rustc python3 dpkg-dev
+```
+
+Build and package:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target Pictus
+./packaging/linux/make_deb.sh build
+```
+
+The package is written to `releases/pictus-v2_<version>_<arch>.deb`.
+`packaging/linux/make_deb.sh` uses `dpkg-shlibdeps` when available to generate
+runtime dependencies and installs the `.desktop` file, icon, binary, and
+copyright file.
+
 ## Near-term checklist
 
-- [ ] Add CMake platform guards and GitHub Actions matrix.
-- [ ] Implement Linux folder monitor/file operations and fix stubs.
-- [ ] Add macOS `orz` platform layer.
-- [ ] Gate Windows-only `Pictus` sources and add POSIX/macOS replacements.
+- [x] Gate Windows-only CMake sources/resources and add cross-platform fallbacks.
+- [x] Build Linux `Pictus` target with wxWidgets/OpenGL and package a `.deb`.
+- [x] Install and smoke-test the `.deb` in a VM.
+- [ ] Implement Linux folder monitoring and POSIX single-instance forwarding.
+- [ ] Add GitHub Actions matrix for Windows/Linux/macOS.
+- [ ] Add macOS `orz` platform layer and `.app` packaging.
 - [ ] Run codec suite with ASan/UBSan on Linux/macOS.
-- [ ] Add Linux and macOS packaging/release workflows.
+- [ ] Replace solid-only Linux see-through fallback with compositor-aware support.

@@ -1,5 +1,6 @@
 #include "ipc_client.h"
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -10,8 +11,7 @@ namespace IPC
 	bool SendOpenFile(const wchar_t* className, const std::string& path)
 	{
 		HWND server = FindWindowW(className, nullptr);
-		if (server == nullptr)
-		{
+		if (server == nullptr) {
 			return false;
 		}
 
@@ -31,3 +31,13 @@ namespace IPC
 			&result) != 0;
 	}
 }
+#else
+namespace IPC
+{
+	bool SendOpenFile(const wchar_t*, const std::string&)
+	{
+		// TODO: forward to the running instance via a Unix domain socket.
+		return false;
+	}
+}
+#endif

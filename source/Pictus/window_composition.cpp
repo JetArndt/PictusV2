@@ -2,12 +2,15 @@
 
 #include <wx/window.h>
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
+#endif
 
 namespace Win {
+#ifdef _WIN32
 	namespace {
 		const COLORREF ChromaKeyColor = RGB(255, 0, 255);
 
@@ -44,4 +47,19 @@ namespace Win {
 		SetWindowLongPtrW(hwnd, GWL_EXSTYLE, exStyle | WS_EX_LAYERED);
 		SetLayeredWindowAttributes(hwnd, ChromaKeyColor, 255, LWA_COLORKEY | LWA_ALPHA);
 	}
+#else
+	WindowComposition::WindowComposition() {
+	}
+
+	WindowComposition::~WindowComposition() {
+	}
+
+	void WindowComposition::Apply(wxWindow* window, const Reg::RenderSettings& settings) {
+		// See-through needs platform-specific non-rectangular window support.
+		// Keep the window opaque and solid on non-Windows for now.
+		m_window = window;
+		m_mode = Reg::BackgroundMode::Solid;
+		(void)settings;
+	}
+#endif
 }

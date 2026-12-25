@@ -4,6 +4,9 @@
 #ifdef _WIN32
 #include <boost/scoped_array.hpp>
 #include <windows.h>
+#else
+#include "orz/fileops.h"
+#include <wx/utils.h>
 #endif
 #include <wx/msgdlg.h>
 
@@ -32,7 +35,13 @@ namespace App
 		CloseHandle(pi.hProcess);
 		CloseHandle(pi.hThread);
 #else
-		wxMessageBox(L"Not yet implemented! ", L"Pictus V2 Error", wxOK);
+		auto directory = IO::GetPath(path);
+		if (directory.empty()) {
+			directory = path;
+		}
+		if (!wxLaunchDefaultApplication(wxString::FromUTF8(directory))) {
+			wxMessageBox(L"Could not open file manager.", L"Pictus V2 Error", wxOK);
+		}
 #endif
 	}
 }

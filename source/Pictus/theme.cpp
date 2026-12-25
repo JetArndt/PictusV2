@@ -4,17 +4,20 @@
 #include <wx/settings.h>
 #include <wx/toplevel.h>
 
+#include <vector>
+
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
-#include <algorithm>
-#include <vector>
+#endif
 
 namespace Win {
 	namespace {
 		bool g_darkMode = true;
 
+#ifdef _WIN32
 		typedef int (WINAPI *SetPreferredAppModeFn)(int);
 		typedef BOOL (WINAPI *AllowDarkModeForWindowFn)(HWND, BOOL);
 		typedef void (WINAPI *FlushMenuThemesFn)();
@@ -49,7 +52,14 @@ namespace Win {
 			return api;
 		}
 
-		void ApplyNativeTheme(HWND hwnd, bool dark, bool topLevel) {
+		void ApplyNativeTheme(wxWindow* window, bool dark) {
+			if (window == nullptr) {
+				return;
+			}
+			HWND hwnd = window->GetHandle();
+			if (hwnd == nullptr) {
+				return;
+			}
 			auto& api = Api();
 			if (api.AllowDarkModeForWindow != nullptr) {
 				api.AllowDarkModeForWindow(hwnd, dark ? TRUE : FALSE);
@@ -57,7 +67,7 @@ namespace Win {
 			if (api.SetWindowTheme != nullptr) {
 				api.SetWindowTheme(hwnd, dark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
 			}
-			if (topLevel && api.DwmSetWindowAttribute != nullptr) {
+			if (window->IsTopLevel() && api.DwmSetWindowAttribute != nullptr) {
 				BOOL useDark = dark ? TRUE : FALSE;
 				// 20 is DWMWA_USE_IMMERSIVE_DARK_MODE on Windows 10 2004+; 19 on older builds.
 				if (FAILED(api.DwmSetWindowAttribute(hwnd, 20, &useDark, sizeof(useDark)))) {
@@ -65,16 +75,16 @@ namespace Win {
 				}
 			}
 		}
+#else
+		void ApplyNativeTheme(wxWindow*, bool) {}
+#endif
 
 		void ApplyThemeRecursive(wxWindow* window, bool dark) {
 			if (window == nullptr) {
 				return;
 			}
 
-			HWND hwnd = window->GetHandle();
-			if (hwnd != nullptr) {
-				ApplyNativeTheme(hwnd, dark, window->IsTopLevel());
-			}
+			ApplyNativeTheme(window, dark);
 
 			if (window->GetName() != "ThemeSkip") {
 				if (dark) {
@@ -100,6 +110,7 @@ namespace Win {
 
 	void ApplyAppTheme(bool dark) {
 		g_darkMode = dark;
+#ifdef _WIN32
 		auto& api = Api();
 		if (api.SetPreferredAppMode != nullptr) {
 			// 2 = ForceDark, 3 = ForceLight.
@@ -108,6 +119,7 @@ namespace Win {
 		if (api.FlushMenuThemes != nullptr) {
 			api.FlushMenuThemes();
 		}
+#endif
 
 		std::vector<wxWindow*> topLevels;
 		for (wxWindow* window : wxTopLevelWindows) {
@@ -127,6 +139,8 @@ namespace Win {
 	}
 
 	void TrimWorkingSet() {
+#ifdef _WIN32
 		SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
+#endif
 	}
 }

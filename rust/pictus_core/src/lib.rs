@@ -583,3 +583,517 @@ pub unsafe extern "C" fn pictus_solid_color(
         y += 1;
     }
 }
+
+
+const ROTATE_DEFAULT: i32 = 0;
+const ROTATE_FLIP_X: i32 = 1;
+const ROTATE_FLIP_Y: i32 = 2;
+const ROTATE_90: i32 = 3;
+const ROTATE_180: i32 = 5;
+const ROTATE_270: i32 = 6;
+
+#[inline(always)]
+fn combine_bilinear(a: u32, fa: u32, b: u32, fb: u32, c: u32, fc: u32, d: u32, fd: u32) -> u32 {
+    (a * fa + b * fb + c * fc + d * fd) >> 22
+}
+
+#[inline(always)]
+fn bilinear_contrib(ofs: u32, max_coord: u32) -> (u32, u32, u32) {
+    let mut floor = ofs >> 11;
+    let mut adjusted_ofs = ofs;
+    if floor + 1 >= max_coord {
+        floor = if max_coord > 2 { max_coord - 2 } else { 0 };
+        adjusted_ofs = (floor << 11) + 2048 - 2;
+    }
+    let frac = adjusted_ofs.wrapping_sub(floor << 11);
+    let frac_inv = 2048u32.wrapping_sub(frac);
+    (floor, frac, frac_inv)
+}
+
+#[inline(always)]
+unsafe fn sample_bilinear_argb8888(
+    upper: *const u8,
+    lower: *const u8,
+    x0: u32,
+    x1: u32,
+    ful: u32,
+    fur: u32,
+    fbl: u32,
+    fbr: u32,
+    keep_alpha: bool,
+) -> u32 {
+    let ul = ptr::read_unaligned(upper.add((x0 * 4) as usize) as *const u32);
+    let ur = ptr::read_unaligned(upper.add((x1 * 4) as usize) as *const u32);
+    let bl = ptr::read_unaligned(lower.add((x0 * 4) as usize) as *const u32);
+    let br = ptr::read_unaligned(lower.add((x1 * 4) as usize) as *const u32);
+    let a = if keep_alpha {
+        combine_bilinear(
+            (ul >> 24) & 0xff,
+            ful,
+            (ur >> 24) & 0xff,
+            fur,
+            (bl >> 24) & 0xff,
+            fbl,
+            (br >> 24) & 0xff,
+            fbr,
+        )
+    } else {
+        0xff
+    };
+    let r = combine_bilinear(
+        (ul >> 16) & 0xff,
+        ful,
+        (ur >> 16) & 0xff,
+        fur,
+        (bl >> 16) & 0xff,
+        fbl,
+        (br >> 16) & 0xff,
+        fbr,
+    );
+    let g = combine_bilinear(
+        (ul >> 8) & 0xff,
+        ful,
+        (ur >> 8) & 0xff,
+        fur,
+        (bl >> 8) & 0xff,
+        fbl,
+        (br >> 8) & 0xff,
+        fbr,
+    );
+    let b = combine_bilinear(
+        ul & 0xff,
+        ful,
+        ur & 0xff,
+        fur,
+        bl & 0xff,
+        fbl,
+        br & 0xff,
+        fbr,
+    );
+    to_argb(a, r, g, b)
+}
+
+#[inline(always)]
+unsafe fn sample_bilinear_packed(
+    upper: *const u8,
+    lower: *const u8,
+    x0: u32,
+    x1: u32,
+    ful: u32,
+    fur: u32,
+    fbl: u32,
+    fbr: u32,
+    format: i32,
+) -> u32 {
+    let ul = ptr::read_unaligned(upper.add((x0 * 2) as usize) as *const u16) as u32;
+    let ur = ptr::read_unaligned(upper.add((x1 * 2) as usize) as *const u16) as u32;
+    let bl = ptr::read_unaligned(lower.add((x0 * 2) as usize) as *const u16) as u32;
+    let br = ptr::read_unaligned(lower.add((x1 * 2) as usize) as *const u16) as u32;
+
+    if format == FORMAT_RGB565 {
+        let r = combine_bilinear(
+            (ul >> 11) & 0x1f,
+            ful,
+            (ur >> 11) & 0x1f,
+            fur,
+            (bl >> 11) & 0x1f,
+            fbl,
+            (br >> 11) & 0x1f,
+            fbr,
+        );
+        let g = combine_bilinear(
+            (ul >> 5) & 0x3f,
+            ful,
+            (ur >> 5) & 0x3f,
+            fur,
+            (bl >> 5) & 0x3f,
+            fbl,
+            (br >> 5) & 0x3f,
+            fbr,
+        );
+        let b = combine_bilinear(
+            ul & 0x1f,
+            ful,
+            ur & 0x1f,
+            fur,
+            bl & 0x1f,
+            fbl,
+            br & 0x1f,
+            fbr,
+        );
+        return to_argb(0xff, r << 3, g << 2, b << 3);
+    }
+
+    let a = if format == FORMAT_ARGB1555 {
+        combine_bilinear(
+            (ul >> 15) & 1,
+            ful,
+            (ur >> 15) & 1,
+            fur,
+            (bl >> 15) & 1,
+            fbl,
+            (br >> 15) & 1,
+            fbr,
+        ) * 255
+    } else {
+        0xff
+    };
+    let r = combine_bilinear(
+        (ul >> 10) & 0x1f,
+        ful,
+        (ur >> 10) & 0x1f,
+        fur,
+        (bl >> 10) & 0x1f,
+        fbl,
+        (br >> 10) & 0x1f,
+        fbr,
+    );
+    let g = combine_bilinear(
+        (ul >> 5) & 0x1f,
+        ful,
+        (ur >> 5) & 0x1f,
+        fur,
+        (bl >> 5) & 0x1f,
+        fbl,
+        (br >> 5) & 0x1f,
+        fbr,
+    );
+    let b = combine_bilinear(
+        ul & 0x1f,
+        ful,
+        ur & 0x1f,
+        fur,
+        bl & 0x1f,
+        fbl,
+        br & 0x1f,
+        fbr,
+    );
+    to_argb(a, r << 3, g << 3, b << 3)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn pictus_bilinear(
+    source: *const u8,
+    source_stride: usize,
+    source_width: i32,
+    source_height: i32,
+    dest: *mut u8,
+    dest_stride: usize,
+    left: i32,
+    top: i32,
+    width: i32,
+    height: i32,
+    format: i32,
+    palette: *const ColorI32,
+    zoom: f32,
+) {
+    if source.is_null()
+        || dest.is_null()
+        || source_width <= 0
+        || source_height <= 0
+        || width <= 0
+        || height <= 0
+        || zoom <= 0.0
+        || !is_supported_scale_format(format)
+        || (format == FORMAT_INDEX8 && palette.is_null())
+    {
+        return;
+    }
+
+    let max_x = source_width as u32;
+    let max_y = source_height as u32;
+    let mut dest_row = dest;
+    let mut y = 0i32;
+    while y < height {
+        let y_ofs = (((top + y) as f32 + 0.25f32) / zoom * 2048.0f32) as u32;
+        let (floor_y, frac_y, frac_y_inv) = bilinear_contrib(y_ofs, max_y);
+        let floor_y1 = if floor_y + 1 < max_y { floor_y + 1 } else { floor_y };
+        let upper = source.wrapping_add((floor_y as usize).wrapping_mul(source_stride));
+        let lower = source.wrapping_add((floor_y1 as usize).wrapping_mul(source_stride));
+
+        let mut dest_pixel = dest_row as *mut u32;
+        let mut x = 0i32;
+        while x < width {
+            let x_ofs = (((left + x) as f32 + 0.25f32) / zoom * 2048.0f32) as u32;
+            let (floor_x, frac_x, frac_x_inv) = bilinear_contrib(x_ofs, max_x);
+            let floor_x1 = if floor_x + 1 < max_x { floor_x + 1 } else { floor_x };
+            let f_ul = frac_x_inv * frac_y_inv;
+            let f_ur = frac_x * frac_y_inv;
+            let f_bl = frac_x_inv * frac_y;
+            let f_br = frac_x * frac_y;
+
+            let value = if format == FORMAT_XRGB8888 || format == FORMAT_ARGB8888 {
+                sample_bilinear_argb8888(
+                    upper,
+                    lower,
+                    floor_x,
+                    floor_x1,
+                    f_ul,
+                    f_ur,
+                    f_bl,
+                    f_br,
+                    format == FORMAT_ARGB8888,
+                )
+            } else if format == FORMAT_INDEX8 {
+                let ul = ptr::read_unaligned(palette.add(*upper.add(floor_x as usize) as usize));
+                let ur = ptr::read_unaligned(palette.add(*upper.add(floor_x1 as usize) as usize));
+                let bl = ptr::read_unaligned(palette.add(*lower.add(floor_x as usize) as usize));
+                let br = ptr::read_unaligned(palette.add(*lower.add(floor_x1 as usize) as usize));
+                let a = combine_bilinear(
+                    ul.a as u32,
+                    f_ul,
+                    ur.a as u32,
+                    f_ur,
+                    bl.a as u32,
+                    f_bl,
+                    br.a as u32,
+                    f_br,
+                );
+                let r = combine_bilinear(
+                    ul.r as u32,
+                    f_ul,
+                    ur.r as u32,
+                    f_ur,
+                    bl.r as u32,
+                    f_bl,
+                    br.r as u32,
+                    f_br,
+                );
+                let g = combine_bilinear(
+                    ul.g as u32,
+                    f_ul,
+                    ur.g as u32,
+                    f_ur,
+                    bl.g as u32,
+                    f_bl,
+                    br.g as u32,
+                    f_br,
+                );
+                let b = combine_bilinear(
+                    ul.b as u32,
+                    f_ul,
+                    ur.b as u32,
+                    f_ur,
+                    bl.b as u32,
+                    f_bl,
+                    br.b as u32,
+                    f_br,
+                );
+                to_argb(a, r, g, b)
+            } else {
+                sample_bilinear_packed(
+                    upper,
+                    lower,
+                    floor_x,
+                    floor_x1,
+                    f_ul,
+                    f_ur,
+                    f_bl,
+                    f_br,
+                    format,
+                )
+            };
+
+            ptr::write_unaligned(dest_pixel, value);
+            dest_pixel = dest_pixel.add(1);
+            x += 1;
+        }
+        dest_row = dest_row.add(dest_stride);
+        y += 1;
+    }
+}
+
+#[inline(always)]
+unsafe fn swap_u32(a: *mut u32, b: *mut u32) {
+    let va = ptr::read_unaligned(a);
+    let vb = ptr::read_unaligned(b);
+    ptr::write_unaligned(a, vb);
+    ptr::write_unaligned(b, va);
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn pictus_rotate_fixed(
+    source: *const u8,
+    source_stride: usize,
+    dest: *mut u8,
+    dest_stride: usize,
+    region_left: i32,
+    region_top: i32,
+    region_width: i32,
+    region_height: i32,
+    dest_x: i32,
+    dest_y: i32,
+    angle: i32,
+) {
+    if source.is_null()
+        || dest.is_null()
+        || region_width <= 0
+        || region_height <= 0
+        || angle == ROTATE_DEFAULT
+    {
+        return;
+    }
+
+    let width = region_width as usize;
+    let height = region_height as usize;
+    let src_base = source.wrapping_offset(
+        (region_top as isize) * (source_stride as isize) + (region_left as isize) * 4,
+    );
+    let dst_base = dest.wrapping_offset(
+        (dest_y as isize) * (dest_stride as isize) + (dest_x as isize) * 4,
+    );
+    let same_buffer = source as usize == dest as usize;
+
+    if angle == ROTATE_FLIP_X {
+        if same_buffer {
+            let mut y = 0usize;
+            while y < height {
+                let row = dest
+                    .wrapping_offset(
+                        (region_top as isize + y as isize) * (source_stride as isize)
+                            + (region_left as isize) * 4,
+                    ) as *mut u32;
+                let mut x = 0usize;
+                while x < width / 2 {
+                    swap_u32(row.add(x), row.add(width - 1 - x));
+                    x += 1;
+                }
+                y += 1;
+            }
+        } else {
+            let mut y = 0usize;
+            while y < height {
+                let src_row = src_base.add(y * source_stride) as *const u32;
+                let dst_row = dst_base.add(y * dest_stride) as *mut u32;
+                let mut x = 0usize;
+                while x < width {
+                    let value = ptr::read_unaligned(src_row.add(x));
+                    ptr::write_unaligned(dst_row.add(width - 1 - x), value);
+                    x += 1;
+                }
+                y += 1;
+            }
+        }
+        return;
+    }
+
+    if angle == ROTATE_FLIP_Y {
+        if same_buffer {
+            let mut y = 0usize;
+            while y < height / 2 {
+                let top_row = dest
+                    .wrapping_offset(
+                        (region_top as isize + y as isize) * (source_stride as isize)
+                            + (region_left as isize) * 4,
+                    ) as *mut u32;
+                let bottom_row = dest
+                    .wrapping_offset(
+                        (region_top as isize + (height - 1 - y) as isize)
+                            * (source_stride as isize)
+                            + (region_left as isize) * 4,
+                    ) as *mut u32;
+                let mut x = 0usize;
+                while x < width {
+                    swap_u32(top_row.add(x), bottom_row.add(x));
+                    x += 1;
+                }
+                y += 1;
+            }
+        } else {
+            let row_bytes = width * 4;
+            let mut y = 0usize;
+            while y < height {
+                let src_row = src_base.add(y * source_stride);
+                let dst_row = dst_base.add((height - 1 - y) * dest_stride);
+                ptr::copy_nonoverlapping(src_row, dst_row, row_bytes);
+                y += 1;
+            }
+        }
+        return;
+    }
+
+    if angle == ROTATE_90 {
+        let mut y = 0usize;
+        while y < height {
+            let src_row = src_base.add(y * source_stride) as *const u32;
+            let mut x = 0usize;
+            while x < width {
+                let value = ptr::read_unaligned(src_row.add(x));
+                let dx = dest_x + (region_height - 1 - y as i32);
+                let dy = dest_y + x as i32;
+                let dst = dest
+                    .wrapping_offset(
+                        (dy as isize) * (dest_stride as isize) + (dx as isize) * 4,
+                    ) as *mut u32;
+                ptr::write_unaligned(dst, value);
+                x += 1;
+            }
+            y += 1;
+        }
+        return;
+    }
+
+    if angle == ROTATE_270 {
+        let mut y = 0usize;
+        while y < height {
+            let src_row = src_base.add(y * source_stride) as *const u32;
+            let mut x = 0usize;
+            while x < width {
+                let value = ptr::read_unaligned(src_row.add(x));
+                let dx = dest_x + y as i32;
+                let dy = dest_y + (region_width - 1 - x as i32);
+                let dst = dest
+                    .wrapping_offset(
+                        (dy as isize) * (dest_stride as isize) + (dx as isize) * 4,
+                    ) as *mut u32;
+                ptr::write_unaligned(dst, value);
+                x += 1;
+            }
+            y += 1;
+        }
+        return;
+    }
+
+    if angle == ROTATE_180 {
+        if same_buffer {
+            let total = width * height;
+            let mut i = 0usize;
+            while i < total / 2 {
+                let x1 = i % width;
+                let y1 = i / width;
+                let x2 = width - 1 - x1;
+                let y2 = height - 1 - y1;
+                let p1 = dest
+                    .wrapping_offset(
+                        (region_top as isize + y1 as isize) * (source_stride as isize)
+                            + (region_left as isize + x1 as isize) * 4,
+                    ) as *mut u32;
+                let p2 = dest
+                    .wrapping_offset(
+                        (region_top as isize + y2 as isize) * (source_stride as isize)
+                            + (region_left as isize + x2 as isize) * 4,
+                    ) as *mut u32;
+                swap_u32(p1, p2);
+                i += 1;
+            }
+        } else {
+            let mut y = 0usize;
+            while y < height {
+                let src_row = src_base.add(y * source_stride) as *const u32;
+                let mut x = 0usize;
+                while x < width {
+                    let value = ptr::read_unaligned(src_row.add(x));
+                    let dx = dest_x + (region_width - 1 - x as i32);
+                    let dy = dest_y + (region_height - 1 - y as i32);
+                    let dst = dest
+                        .wrapping_offset(
+                            (dy as isize) * (dest_stride as isize) + (dx as isize) * 4,
+                        ) as *mut u32;
+                    ptr::write_unaligned(dst, value);
+                    x += 1;
+                }
+                y += 1;
+            }
+        }
+    }
+}

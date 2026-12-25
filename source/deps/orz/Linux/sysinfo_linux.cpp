@@ -2,18 +2,28 @@
 #include "../types.h"
 #include "../exception.h"
 #include <linux/limits.h>
+#include <unistd.h>
+#include <cstdlib>
 
 namespace Sys {
 	namespace Info {
 		uint64_t TotalPhysicalMemory()
 		{
-			// TODO: Implement
+			long pages = sysconf(_SC_PHYS_PAGES);
+			long pageSize = sysconf(_SC_PAGE_SIZE);
+			if (pages > 0 && pageSize > 0) {
+				return static_cast<uint64_t>(pages) * static_cast<uint64_t>(pageSize);
+			}
 			return static_cast<uint64_t>(8) * 1024 * 1024 * 1024;
 		}
 
 		Intl::Language SystemLanguage()
 		{
-			// TODO: Implement
+			const char* lang = std::getenv("LANG");
+			if (lang != nullptr) {
+				std::string value(lang);
+				if (value.rfind("sv", 0) == 0) return Intl::Language::Swedish;
+			}
 			return Intl::Language::English;
 		}
 

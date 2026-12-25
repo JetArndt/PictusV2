@@ -15,14 +15,20 @@ namespace Img {
 			return (StrCmpLogicalW(UTF8ToWString(IO::GetFile(a.Name())).c_str(), UTF8ToWString(IO::GetFile(b.Name())).c_str())==-1);
 		}
 	};
+
+	struct fnSortDateCreated {
+		bool operator () (Internal::FileEntry& a, Internal::FileEntry& b) {	return (a.DateCreated() < b.DateCreated()); }
+	};
+#else
+	struct fnSortFilename {
+		bool operator () (Internal::FileEntry& a, Internal::FileEntry& b) {
+			return IO::GetFile(a.Name()) < IO::GetFile(b.Name());
+		}
+	};
 #endif
 
 	struct fnSortDateModified {
 		bool operator () (Internal::FileEntry& a, Internal::FileEntry& b) {	return (a.DateModified() < b.DateModified()); }
-	};
-
-	struct fnSortDateCreated {
-		bool operator () (Internal::FileEntry& a, Internal::FileEntry& b) {	return (a.DateCreated() < b.DateCreated()); }
 	};
 
 	void attemptPush(ImageList& queue, WorkRequest newRequest) {
@@ -75,6 +81,10 @@ namespace Img {
 		case SortMethod::SortFilename:
 			std::sort(m_files.begin(), m_files.end(), fnSortWinapiFile());
 			break;
+#else
+		case SortMethod::SortFilename:
+			std::sort(m_files.begin(), m_files.end(), fnSortFilename());
+			break;
 #endif
 		case SortMethod::SortDateModified:
 			std::sort(m_files.begin(), m_files.end(), fnSortDateModified());
@@ -82,6 +92,10 @@ namespace Img {
 #ifdef _WIN32
 		case SortMethod::SortDateCreated:
 			std::sort(m_files.begin(), m_files.end(), fnSortDateCreated());
+			break;
+#else
+		case SortMethod::SortDateCreated:
+			std::sort(m_files.begin(), m_files.end(), fnSortDateModified());
 			break;
 #endif
 		}

@@ -84,4 +84,4 @@ ADD_CUSTOM_COMMAND(
 INCLUDE(${wxWidgets_USE_FILE})
 INCLUDE_DIRECTORIES(${wxWidgets_INCLUDE_DIRS} ${PlatformIncludes})
 ADD_LIBRARY(orz STATIC ${ORZ_SRC})
-TARGET_LINK_LIBRARIES(orz ${wxWidgets_LIBRARIES} ${Boost_LIBRARIES} ${PlatformLibraries})
+TARGET_LINK_LIBRARIES(orz ${wxWidgets_LIBRARIES} ${Boost_LIBRARIES} ${PlatformLibraries} Threads::Threads)

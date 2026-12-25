@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pictus V2
+Comment=Fast, simple image viewer
+Exec=pictus-v2 %f
+Icon=pictus-v2
+Terminal=false
+Categories=Graphics;Viewer;
+MimeType=image/bmp;image/gif;image/jpeg;image/png;image/tiff;image/webp;image/x-tga;image/x-pcx;image/vnd.adobe.photoshop;image/x-portable-bitmap;
