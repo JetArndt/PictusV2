@@ -252,6 +252,22 @@
 			"BlackBackground": {
 				"English": "Black background",
 				"Swedish": "Svart bakgrund"
+			},
+			"DefaultPhotoApp": {
+				"English": "Default photo app",
+				"Swedish": "Standardfotoapp"
+			},
+			"DefaultPhotoAppDescription": {
+				"English": "Register Pictus V2 for supported image files, then choose it in Windows Default Apps settings.",
+				"Swedish": "Registrera Pictus V2 för bildfiler och välj den sedan i Windows standardappinställningar."
+			},
+			"SetDefaultPhotoApp": {
+				"English": "Set Pictus V2 as default photo viewer...",
+				"Swedish": "Ange Pictus V2 som standardbildvisare..."
+			},
+			"DefaultAppsOpenFailed": {
+				"English": "Could not open Windows Default Apps settings. Open Settings > Apps > Default apps to choose Pictus V2.",
+				"Swedish": "Kunde inte öppna Windows standardappinställningar. Öppna Inställningar > Appar > Standardappar för att välja Pictus V2."
 			}
 		},
 		"BackgroundColor": {

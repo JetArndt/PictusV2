@@ -259,6 +259,7 @@
     <ClCompile Include="dlg_view.cpp" />
     <ClCompile Include="cnt_colorpick.cpp" />
     <ClCompile Include="cnt_colorpreview.cpp" />
+    <ClCompile Include="fileassociations.cpp" />
     <ClCompile Include="filterstring.cpp" />
     <ClCompile Include="getevent.cpp" />
     <ClCompile Include="viewer.cpp" />
@@ -305,6 +306,7 @@
     <ClInclude Include="dlg_controls.h" />
     <ClInclude Include="dlg_keyboard.h" />
     <ClInclude Include="dlg_language.h" />
+    <ClInclude Include="fileassociations.h" />
     <ClInclude Include="filemanager.h" />
     <ClInclude Include="hw3d_context.h" />
     <ClInclude Include="hw3d_device.h" />

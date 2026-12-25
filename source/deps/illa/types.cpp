@@ -2,21 +2,21 @@
 #include "config.h"
 
 #include "orz/types.h"
+#include "rust_illa.h"
 
 #include <sstream>
 
 namespace Filter {
 	Geom::SizeInt CalculateUnzoomedSize(Geom::SizeInt defaultDims, RotationAngle angle) {
-		switch (angle)
-		{
-		case Filter::RotationAngle::Rotate90:
-		case Filter::RotationAngle::Rotate90FlipY:
-		case Filter::RotationAngle::Rotate270:
-		case Filter::RotationAngle::Rotate270FlipY:
-			return defaultDims.Flipped();
-		default:
-			return defaultDims;
-		}
+		int32_t width = 0;
+		int32_t height = 0;
+		pictus_calculate_unzoomed_size(
+			defaultDims.Width,
+			defaultDims.Height,
+			static_cast<int32_t>(angle),
+			&width,
+			&height);
+		return Geom::SizeInt(width, height);
 	}
 
 	std::basic_ostream<char>& operator<<(std::basic_ostream<char>& in, const Filter::Mode& m)
@@ -52,131 +52,55 @@ namespace Filter {
 
 namespace Img {
 	uint8_t EstimatePixelSize(Format sf) {
-		switch (sf) {
-		case Format::ARGB8888:
-		case Format::XRGB8888:
-			return 4;
-		case Format::ARGB1555:
-		case Format::XRGB1555:
-		case Format::RGB565:
-			return 2;
-		case Format::Index8:
-			return 1;
-		default:
-			return 0;
-		}
+		return pictus_estimate_pixel_size(static_cast<int32_t>(sf));
 	}
 
 	bool HasAlpha(Format sf) {
-		switch (sf) {
-		case Format::ARGB1555:
-		case Format::ARGB8888:
-			return true;
-		case Format::Index8:
-			return true;
-		}
-		return false;
+		return pictus_has_alpha(static_cast<int32_t>(sf)) != 0;
 	}
 
 	Filter::RotationAngle RotateRight(Filter::RotationAngle in)
 	{
-		switch (in)
-		{
-		case Filter::RotationAngle::RotateDefault:
-			return Filter::RotationAngle::Rotate90;
-		case Filter::RotationAngle::FlipX:
-			return Filter::RotationAngle::Rotate90FlipY;
-		case Filter::RotationAngle::FlipY:
-			return Filter::RotationAngle::Rotate270FlipY;
-		case Filter::RotationAngle::Rotate90:
-			return Filter::RotationAngle::Rotate180;
-		case Filter::RotationAngle::Rotate90FlipY:
-			return Filter::RotationAngle::FlipY;
-		case Filter::RotationAngle::Rotate180:
-			return Filter::RotationAngle::Rotate270;
-		case Filter::RotationAngle::Rotate270:
-			return Filter::RotationAngle::RotateDefault;
-		case Filter::RotationAngle::Rotate270FlipY:
-			return Filter::RotationAngle::FlipX;
+		const int32_t result = pictus_rotate_right(static_cast<int32_t>(in));
+		if (result < 0) {
+			DO_THROW(Err::InvalidParam, "(Img::RotateRight) Input angle not valid");
 		}
-		DO_THROW(Err::InvalidParam, "(Img::RotateRight) Input angle not valid");
+		return static_cast<Filter::RotationAngle>(result);
 	}
 
 	Filter::RotationAngle RotateLeft(Filter::RotationAngle in) {
-		return RotateRight(RotateRight(RotateRight(in)));
+		const int32_t result = pictus_rotate_left(static_cast<int32_t>(in));
+		if (result < 0) {
+			DO_THROW(Err::InvalidParam, "(Img::RotateRight) Input angle not valid");
+		}
+		return static_cast<Filter::RotationAngle>(result);
 	}
 
 	Filter::RotationAngle Mirror(Filter::RotationAngle in) {
-		switch (in)
-		{
-		case Filter::RotationAngle::RotateDefault:
-			return Filter::RotationAngle::FlipX;
-		case Filter::RotationAngle::FlipX:
-			return Filter::RotationAngle::RotateDefault;
-		case Filter::RotationAngle::FlipY:
-			return Filter::RotationAngle::Rotate180;
-		case Filter::RotationAngle::Rotate90:
-			return Filter::RotationAngle::Rotate270FlipY;
-		case Filter::RotationAngle::Rotate90FlipY:
-			return Filter::RotationAngle::Rotate270;
-		case Filter::RotationAngle::Rotate180:
-			return Filter::RotationAngle::FlipY;
-		case Filter::RotationAngle::Rotate270:
-			return Filter::RotationAngle::Rotate90FlipY;
-		case Filter::RotationAngle::Rotate270FlipY:
-			return Filter::RotationAngle::Rotate90;
+		const int32_t result = pictus_mirror(static_cast<int32_t>(in));
+		if (result < 0) {
+			DO_THROW(Err::InvalidParam, "Unrecognized angle");
 		}
-		DO_THROW(Err::InvalidParam, "Unrecognized angle");
+		return static_cast<Filter::RotationAngle>(result);
 	}
 
 	Filter::RotationAngle Flip(Filter::RotationAngle in) {
-		using Filter::RotationAngle;
-		switch (in)
-		{
-		case RotationAngle::RotateDefault:
-			return RotationAngle::FlipY;
-		case RotationAngle::FlipX:
-			return RotationAngle::Rotate180;
-		case Filter::RotationAngle::FlipY:
-			return RotationAngle::RotateDefault;
-		case Filter::RotationAngle::Rotate90:
-			return RotationAngle::Rotate90FlipY;
-		case Filter::RotationAngle::Rotate90FlipY:
-			return RotationAngle::Rotate90;
-		case Filter::RotationAngle::Rotate180:
-			return RotationAngle::FlipX;
-		case Filter::RotationAngle::Rotate270:
-			return RotationAngle::Rotate270FlipY;
-		case Filter::RotationAngle::Rotate270FlipY:
-			return RotationAngle::Rotate270;
+		const int32_t result = pictus_flip(static_cast<int32_t>(in));
+		if (result < 0) {
+			DO_THROW(Err::InvalidParam, "Unrecognized angle");
 		}
-		DO_THROW(Err::InvalidParam, "Unrecognized angle");
+		return static_cast<Filter::RotationAngle>(result);
 	}
 
 	Filter::RotationAngle Properties::FinalAngle() const
 	{
-		using Filter::RotationAngle;
-
-		switch (RequestedAngle)
-		{
-		case Filter::RotationAngle::RotateDefault:
-			return MetaAngle;
-		case Filter::RotationAngle::FlipX:
-			return Mirror(MetaAngle);
-		case Filter::RotationAngle::FlipY:
-			return Flip(MetaAngle);
-		case Filter::RotationAngle::Rotate90:
-			return RotateRight(MetaAngle);
-		case Filter::RotationAngle::Rotate90FlipY:
-			return Flip(RotateRight(MetaAngle));
-		case Filter::RotationAngle::Rotate180:
-			return RotateRight(RotateRight(MetaAngle));
-		case Filter::RotationAngle::Rotate270:
-			return RotateLeft(MetaAngle);
-		case Filter::RotationAngle::Rotate270FlipY:
-			return Flip(RotateLeft(MetaAngle));
+		const int32_t result = pictus_final_angle(
+			static_cast<int32_t>(RequestedAngle),
+			static_cast<int32_t>(MetaAngle));
+		if (result < 0) {
+			DO_THROW(Err::InvalidCall, "(Properties::FinalAngle) Unhandled angle state.");
 		}
-		DO_THROW(Err::InvalidCall, "(Properties::FinalAngle) Unhandled angle state.");
+		return static_cast<Filter::RotationAngle>(result);
 	}
 
 	Properties::Properties() :

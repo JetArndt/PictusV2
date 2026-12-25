@@ -1,38 +1,30 @@
 #include "render.h"
 #include "surface.h"
 #include "filter.h"
+#include "rust_illa.h"
 
 namespace Geom {
-	template <typename T>
-	Rect<T> RotateRect(const Rect<T>& rectToRotate, const Size<T>& boundaries, Filter::RotationAngle angle) {
-		switch(angle) {
-		case Filter::RotationAngle::RotateDefault:
-			return rectToRotate;
-
-		case Filter::RotationAngle::FlipX:
-			return {
-				Geom::PointInt{ boundaries.Width - rectToRotate.Left() - rectToRotate.Width(), rectToRotate.Top() },
-				rectToRotate.Dimensions() };
-
-		case Filter::RotationAngle::FlipY:
-			return {
-				Geom::PointInt{ rectToRotate.Left(), boundaries.Height - rectToRotate.Top() - rectToRotate.Height() },
-				rectToRotate.Dimensions() };
-
-		case Filter::RotationAngle::Rotate90:
-			return {
-				Geom::PointInt{ rectToRotate.Top(), boundaries.Width - rectToRotate.Right() },
-				Geom::SizeInt{ rectToRotate.Height(), rectToRotate.Width() } };
-
-		case Filter::RotationAngle::Rotate180:
-			return RotateRect(RotateRect(rectToRotate, boundaries, Filter::RotationAngle::FlipY), boundaries, Filter::RotationAngle::FlipX);
-
-		case Filter::RotationAngle::Rotate270:
-			return RotateRect(RotateRect(RotateRect(rectToRotate, boundaries, Filter::RotationAngle::FlipY), boundaries, Filter::RotationAngle::FlipX), boundaries, Filter::RotationAngle::Rotate90);
-
-		default:
+	RectInt RotateRect(const RectInt& rectToRotate, const SizeInt& boundaries, Filter::RotationAngle angle) {
+		int32_t left = 0;
+		int32_t top = 0;
+		int32_t width = 0;
+		int32_t height = 0;
+		const int32_t ok = pictus_rotate_rect(
+			rectToRotate.Left(),
+			rectToRotate.Top(),
+			rectToRotate.Width(),
+			rectToRotate.Height(),
+			boundaries.Width,
+			boundaries.Height,
+			static_cast<int32_t>(angle),
+			&left,
+			&top,
+			&width,
+			&height);
+		if (!ok) {
 			DO_THROW(Err::Unsupported, "Rotation method not yet implemented");
 		}
+		return RectInt(PointInt(left, top), SizeInt(width, height));
 	}
 }
 
@@ -83,8 +75,6 @@ namespace Img {
 			Filter::Transformation::RotateFixed(intermediate, intermediate, RectInt(PointInt(0, 0), intermediate.Dimensions), PointInt(0, 0), props.FinalAngle());
 		}
 		else {
-			//std::swap(source, intermediate);
-			//intermediate.Construct(dstRect.Dimensions(), 4, dest, dest.Stride, 0);
 			Filter::Transformation::RotateFixed(intermediate, dest, RectInt(PointInt(0, 0), intermediate.Dimensions), PointInt(0, 0), props.FinalAngle());
 		}
 	}

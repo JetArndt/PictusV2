@@ -132,6 +132,21 @@ SUITE(Filters_Resample)
 		}
 	}
 
+	TEST(Lanczos3_SinglePixelProducesConstantOutput)
+	{
+		uint32_t srcData[] = { 0x11223344 };
+		uint32_t dstData[16] = {};
+		FilterBuffer src, dst;
+		src.Construct(SizeInt(1, 1), 4, reinterpret_cast<uint8_t*>(srcData), 4);
+		dst.Construct(SizeInt(4, 4), 4, reinterpret_cast<uint8_t*>(dstData), 16);
+		Scale::AutoFilter(Mode::Lanczos3, src, dst, RectInt(PointInt(0, 0), SizeInt(2, 2)), Img::Format::ARGB8888, 2.0f);
+		for (int y = 0; y < 2; ++y) {
+			for (int x = 0; x < 2; ++x) {
+				CHECK_EQUAL(0x11223344u, dstData[y * 4 + x]);
+			}
+		}
+	}
+
 	TEST(NearestNeighbor_RepeatsAndConvertsPixels)
 	{
 		uint32_t src[] = { 0x11223344, 0x55667788, 0x99aabbcc, 0xddeeff00 };

@@ -30,6 +30,7 @@ set(PICTUS_CPP_SRCS
 		dlg_keyboard.cpp dlg_keyboard.h
 		dlg_language.cpp dlg_language.h
 		dlg_view.cpp
+		fileassociations.cpp fileassociations.h
 		filemanager.cpp filemanager.h
 		filterstring.cpp
 		getevent.cpp

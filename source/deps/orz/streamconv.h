@@ -3,7 +3,7 @@
 
 #include <cstdint>
 #include <cstring>
-#include <deque>
+#include <vector>
 
 namespace Util {
 	class StreamConverter {
@@ -28,8 +28,10 @@ namespace Util {
 		explicit StreamConverter(uint8_t destBitCount = 8);
 
 	private:
-		typedef std::deque<uint8_t> ByteStream;
-		ByteStream m_source;
+		const uint8_t* SourceData() const;
+
+		std::vector<uint8_t> m_source;
+		size_t m_readIndex = 0;
 		unsigned int m_wordSize = 0;
 		size_t m_srcPos = 0;
 	};

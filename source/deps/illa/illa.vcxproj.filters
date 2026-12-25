@@ -497,9 +497,6 @@
     <ClInclude Include="filter_bilinear.h">
       <Filter>Filters</Filter>
     </ClInclude>
-    <ClInclude Include="filter_generic.h">
-      <Filter>Filters</Filter>
-    </ClInclude>
     <ClInclude Include="filter_int.h">
       <Filter>Filters</Filter>
     </ClInclude>

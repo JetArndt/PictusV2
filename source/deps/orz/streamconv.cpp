@@ -1,8 +1,6 @@
 #include "streamconv.h"
 #include "exception.h"
-#include "types.h"
-
-#include <algorithm>
+#include "rust_orz.h"
 
 namespace Util {
 	void StreamConverter::AddByte(const uint8_t b) {
@@ -14,80 +12,62 @@ namespace Util {
 			return false;
 		}
 
-		for (size_t i = 0; i < bufSize; i++) {
-			m_source.push_back(pBuf[i]);
-		}
-
+		m_source.insert(m_source.end(), pBuf, pBuf + bufSize);
 		return true;
 	}
 
-	int StreamConverter::GetWord() {
-		unsigned int currchar = 0;
-		unsigned int dstPos = 0;
-		unsigned int copied = 0;
-
-		do {
-			if (m_source.empty()) {
-				DO_THROW(Err::CriticalError, "Out of data!");
-			}
-
-			uint8_t toCopy = std::min((uint8_t)(8 - m_srcPos), static_cast<uint8_t>(m_wordSize - copied));
-			uint16_t mask = static_cast<uint16_t>((1 << toCopy) - 1) << m_srcPos;
-			uint8_t currPart = static_cast<uint8_t>((m_source.front() & mask) >> m_srcPos);
-
-			currchar |=  (currPart << dstPos);
-
-			m_srcPos += toCopy;
-			if (m_srcPos > 7) {
-				m_srcPos = 0;
-				m_source.pop_front();
-			}
-
-			dstPos += toCopy;
-			copied += toCopy;
+	const uint8_t* StreamConverter::SourceData() const {
+		if (m_source.empty()) {
+			return nullptr;
 		}
-		while (copied < m_wordSize);
+		return m_source.data();
+	}
 
-		return static_cast<short>(currchar);
+	int StreamConverter::GetWord() {
+		int32_t word = 0;
+		if (pictus_stream_get_word(
+				SourceData(),
+				m_source.size(),
+				&m_readIndex,
+				&m_srcPos,
+				m_wordSize,
+				0,
+				&word) == 0) {
+			DO_THROW(Err::CriticalError, "Out of data!");
+		}
+		return word;
 	}
 
 	int StreamConverter::GetWordMsbToLsb() {
-		unsigned int currchar = 0;
-		unsigned int dstPos = 0;
-		unsigned int copied = 0;
-
-		do {
-			if(m_source.empty()) throw Err::CriticalError("Out of data!");
-
-			uint8_t toCopy = std::min((uint8_t)(8 - m_srcPos), static_cast<uint8_t>(m_wordSize - copied));
-			uint16_t mask = static_cast<uint16_t>(((1 << toCopy) - 1) << (8 - (toCopy + m_srcPos)));
-			uint8_t currPart = static_cast<uint8_t>((m_source.front() & mask) >> (8 - (toCopy + m_srcPos)));
-
-			currchar |=  (currPart << (m_wordSize - (toCopy + dstPos)));
-
-			m_srcPos += toCopy;
-			if (m_srcPos > 7) {
-				m_srcPos = 0;
-				m_source.pop_front();
-			}
-
-			dstPos += toCopy;
-			copied += toCopy;
+		int32_t word = 0;
+		if (pictus_stream_get_word(
+				SourceData(),
+				m_source.size(),
+				&m_readIndex,
+				&m_srcPos,
+				m_wordSize,
+				1,
+				&word) == 0) {
+			DO_THROW(Err::CriticalError, "Out of data!");
 		}
-		while (copied < m_wordSize);
-
-		return static_cast<short>(currchar);
+		return word;
 	}
 
 	bool StreamConverter::GetWordsAsByte(uint8_t* pDest, size_t num) {
 		if (!pDest) {
 			return false;
 		}
-
-		for (size_t i = 0; i < num; i++) {
-			pDest[i] = static_cast<uint8_t>(GetWord());
+		if (pictus_stream_get_words_as_bytes(
+				SourceData(),
+				m_source.size(),
+				&m_readIndex,
+				&m_srcPos,
+				m_wordSize,
+				0,
+				pDest,
+				num) == 0) {
+			DO_THROW(Err::CriticalError, "Out of data!");
 		}
-
 		return true;
 	}
 
@@ -95,11 +75,17 @@ namespace Util {
 		if (!pDest) {
 			return false;
 		}
-
-		for (size_t i = 0; i < num; i++) {
-			pDest[i] = static_cast<uint8_t>(GetWordMsbToLsb());
+		if (pictus_stream_get_words_as_bytes(
+				SourceData(),
+				m_source.size(),
+				&m_readIndex,
+				&m_srcPos,
+				m_wordSize,
+				1,
+				pDest,
+				num) == 0) {
+			DO_THROW(Err::CriticalError, "Out of data!");
 		}
-
 		return true;
 	}
 
@@ -112,7 +98,11 @@ namespace Util {
 	}
 
 	bool StreamConverter::IsWordsLeft() const {
-		return (static_cast<unsigned int>(m_source.size() * 8 - m_srcPos) >= m_wordSize);
+		return pictus_stream_is_words_left(
+			m_source.size(),
+			m_readIndex,
+			m_srcPos,
+			m_wordSize) != 0;
 	}
 
 	StreamConverter::StreamConverter(uint8_t destBitCount):

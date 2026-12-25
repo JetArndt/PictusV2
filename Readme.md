@@ -5,8 +5,11 @@
 # Pictus V2
 
 <p align="center">
+  <a href="releases/PictusV2-1.7.0-Setup.exe">
+    <img src="https://img.shields.io/badge/Download-Windows%20Installer-2ea44f?style=for-the-badge&logo=windows" alt="Download Pictus V2 Windows installer">
+  </a>
   <a href="releases/Pictus%20V2.exe">
-    <img src="https://img.shields.io/badge/Download-Pictus%20V2%20for%20Windows-2ea44f?style=for-the-badge&logo=windows" alt="Download Pictus V2 for Windows">
+    <img src="https://img.shields.io/badge/Download-Portable%20Windows%20exe-0078D4?style=for-the-badge&logo=windows" alt="Download portable Pictus V2 for Windows">
   </a>
   <a href="releases/pictus-v2_1.7.0_amd64.deb">
     <img src="https://img.shields.io/badge/Download-.deb%20for%20Linux-E95420?style=for-the-badge&logo=debian" alt="Download Pictus V2 .deb for Linux">
@@ -29,13 +32,20 @@ Pictus V2 is a free image viewer. It is designed to be fast and simple to use wh
 
 ## Install Pictus V2
 
-### Ready-to-run build
+### Windows installer (recommended)
 
-A compiled Windows x64 build is included in the [`releases`](releases) folder:
+Download and run **[`releases/PictusV2-1.7.0-Setup.exe`](releases/PictusV2-1.7.0-Setup.exe)**.
 
-1. Click the **Download Pictus V2 for Windows** button above, or download **[`releases/Pictus V2.exe`](releases/Pictus%20V2.exe)** directly.
-2. Put it in any folder you like and run it. No installer or extra DLLs are required.
-3. On first launch Windows may show a SmartScreen prompt for an unsigned build; choose **More info → Run anyway** if you trust the download.
+The installer supports per-user or all-users installation, creates Start Menu and optional desktop shortcuts, and registers Pictus V2 as a photo app. To make it your default image viewer, open **Settings → Interface → Set Pictus V2 as default photo viewer...**, which registers the current build and opens Windows Default Apps settings; then choose Pictus V2 for your image file types. Uninstall it from Windows Settings → Apps.
+
+### Portable Windows build
+
+A standalone Windows x64 executable is also included in the [`releases`](releases) folder:
+
+1. Click the **Download Portable Windows exe** button above, or download **[`releases/Pictus V2.exe`](releases/Pictus%20V2.exe)** directly.
+2. Put it in any folder you like and run it. No extra DLLs are required.
+3. To register the portable build for Default Apps, use **Settings → Interface → Set Pictus V2 as default photo viewer...** in Pictus V2.
+4. On first launch Windows may show a SmartScreen prompt for an unsigned build; choose **More info → Run anyway** if you trust the download.
 
 ### Linux preview (.deb / Flatpak)
 
@@ -62,7 +72,7 @@ See [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md) for current Linux limitations and
 
 | Platform | Status |
 |---|---|
-| Windows 10/11 (x64) | **Supported** — standalone build in [`releases/Pictus V2.exe`](releases/Pictus%20V2.exe) |
+| Windows 10/11 (x64) | **Supported** — [installer](releases/PictusV2-1.7.0-Setup.exe) and [standalone exe](releases/Pictus%20V2.exe) in [`releases/`](releases) |
 | Linux (x64) | **Experimental preview** — `.deb` and `.flatpak` in [`releases/`](releases), tested on Debian 13 x86_64 |
 | Linux (arm64) | Planned — see the [Linux and macOS support plan](PLATFORM_SUPPORT.md) |
 | macOS (Intel / Apple silicon) | Planned — see the [Linux and macOS support plan](PLATFORM_SUPPORT.md) |
@@ -82,4 +92,6 @@ The executable is written to `build/bin/Pictus V2.exe`.
 
 - **Dark mode** is enabled by default (Settings → Interface → Dark mode).
 - **Background color** supports a solid color with the full color picker, plus a **See-through** mode.
+- **Default photo app**: the Windows installer registers Pictus V2 for common image formats, and Settings → Interface includes a button that registers the current build and opens Windows Default Apps settings.
+- **Rust core**: low-level pixel filters plus Lanczos3 resampling, color/HLS and palette conversions, rotation/geometry helpers, bitstream conversion, and 4x4 matrix math live in `rust/pictus_core`.
 - Automatic image-cache memory is capped at 8 MiB and the working set is trimmed after loading.

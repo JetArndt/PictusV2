@@ -10,6 +10,7 @@ namespace Img {
 
 		const Img::Color& Color(int index) const;
 		const Img::Color* Data() const { return m_colors; }
+		Img::Color* DataMutable() { return m_colors; }
 
 	private:
 		Img::Color m_colors[256];

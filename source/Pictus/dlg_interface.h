@@ -2,6 +2,7 @@
 #define DLG_INTERFACE_H
 
 #include <wx/checkbox.h>
+#include <wx/button.h>
 #include "settings_page.h"
 
 namespace App
@@ -22,6 +23,7 @@ namespace App
 		wxCheckBox *m_alwaysOnTop;
 		wxCheckBox *m_darkMode;
 		wxCheckBox *m_blackBackground;
+		wxButton *m_setDefaultPhotoApp;
 	};
 }
 

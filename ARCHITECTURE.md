@@ -1,8 +1,8 @@
 # Pictus V2 Architecture
 
 Pictus V2 is a C++17 Windows-first image viewer built on wxWidgets, OpenGL, and
-header-only Boost utilities. Linux and macOS support is planned; see
-[`PLATFORM_SUPPORT.md`](PLATFORM_SUPPORT.md). The codebase is split into a thin
+header-only Boost utilities, with an experimental Linux preview and a planned
+macOS port; see [`PLATFORM_SUPPORT.md`](PLATFORM_SUPPORT.md). The codebase is split into a thin
 platform shell, an application orchestration layer, reusable
 foundation/imaging libraries, and a Windows Explorer thumbnail provider.
 
@@ -13,7 +13,7 @@ foundation/imaging libraries, and a Windows Explorer thumbnail provider.
 | Application | `source/Pictus` | wxWidgets entry point, viewer window, viewport, settings UI, image cache orchestration, OpenGL rendering, native IPC, window composition, clipboard, wallpaper, and platform glue. |
 | Thumbnail provider | `source/PictThumbs` | COM in-process thumbnail handler for Windows Explorer. Uses the `illa` decoders and a restricted codec set. |
 | Imaging library | `source/deps/illa` | Codec factories (`c_*`), image/surface model, metadata extraction, image composition (GIF/static), resampling and pixel filters. Hot pixel filters are delegated to the Rust `pictus_core` static library. |
-| Rust core | `rust/pictus_core` | `no_std` Rust staticlib implementing ARGB pixel filters (brightness/contrast, gamma, solid-color blending, crossblend, premultiply, set-alpha, indexed color key, direct copy, nearest-neighbor scaling, bilinear scaling, fixed rotations/flips) exposed through a C ABI. |
+| Rust core | `rust/pictus_core` | `no_std` Rust staticlib implementing pixel filters (brightness/contrast, gamma, solid-color blending, crossblend, premultiply, set-alpha, indexed color key, direct copy, nearest-neighbor, bilinear, Lanczos3, fixed rotations/flips), color/HLS and palette helpers, rotation/rect/clip/crop geometry, bitstream/word conversion, and 4x4 matrix math exposed through a C ABI. |
 | Metadata library | `source/deps/Metadata` | Format-neutral metadata document plus EXIF parsing/conversion. |
 | Foundation library | `source/deps/orz` | Streams, file/folder access and monitoring, geometry/math, logging, localization, threading, and Win32/POSIX abstractions. |
 | Tests/tools | `source/orzTest`, `illaTest`, `pictustest`, `MetadataTest`, `LoadTest`, `FilterTest`, `Stresser`, `ThumbDisplay` | Regression tests and manual/stress utilities. |
@@ -54,6 +54,11 @@ foundation/imaging libraries, and a Windows Explorer thumbnail provider.
 - **Settings**: `appreg.h` defines typed settings; `registry.cpp` loads/saves
   them through `reg_*_translator.*`; `settings.*`/`settings_page.*` build the
   dialog; `dlg_*` and `cnt_color*` are individual pages/controls.
+- **Default photo app**: `fileassociations.*` registers Pictus V2 under the
+  current user's `Software\PictusV2\Capabilities` and
+  `Software\RegisteredApplications` keys, handles `--register-defaults`,
+  `--unregister-defaults`, and `--open-default-settings`, and opens Windows
+  Default Apps settings from the Interface settings page.
 - **Viewer status formatting**: `viewer_status.*` contains pure formatting
   helpers for memory usage, load progress, resolution, and modified time.
 
@@ -91,12 +96,22 @@ Committed private bytes remain higher (about 176 MiB for the 1080p case)
 because the NVIDIA OpenGL driver reserves/commits large pools in-process; the
 working set pages are trimmed once loading settles.
 
+## Rust core migration
+
+`rust/pictus_core` is built as a `no_std` static library and linked into both
+`illa` and `orz` through C ABI wrappers. The former C++ implementations of the
+pixel filters, Lanczos3 generic sampler (`filter_generic.h` was removed),
+color/HLS conversion, grayscale palette creation, angle/rectangle/clip/crop
+geometry, bit/stream conversion, and 4x4 matrix operations were replaced by
+thin C++ wrappers calling Rust.
+
 ## Build
 
 The CMake build expects a C++17 compiler, wxWidgets (core/base/gl), OpenGL/GLEW,
 Boost headers, the image libraries (libjpeg, libpng, libtiff, libwebp, zlib),
 and a Rust toolchain with Cargo (`rustc` targeting `x86_64-pc-windows-gnu` on
-Windows). The Rust crate is built as a static library and linked into `illa`.
+Windows). The Rust crate is built as a static library and linked into `illa`
+and `orz`.
 
 Example using an MSYS2 UCRT64 environment:
 
@@ -108,7 +123,8 @@ cmake --build build
 
 The application target is `Pictus`, producing `build/bin/Pictus V2.exe` on
 Windows and `build/bin/pictus-v2` on Linux. The packaged Windows build is
-copied to `releases/Pictus V2.exe`; Linux packages are built with
+copied to `releases/Pictus V2.exe` and packaged with Inno Setup via
+`packaging/windows/PictusV2.iss`; Linux packages are built with
 `packaging/linux/make_deb.sh` and
 `packaging/flatpak/io.github.jetarndt.PictusV2.yml`. CMake generates
 localization tables from `source/Pictus/Res/lang.json` during the build. See
@@ -117,24 +133,24 @@ macOS port plan.
 
 ## Line count
 
-Counts include `.cpp`, `.h`, `.hpp`, `.c`, `.cc`, `.rc`, `.rc2`, `.py`, and
-`.iss` files tracked in the working tree; `build/` and generated localization
-files are excluded. "Non-blank" excludes whitespace-only lines.
+Counts include `.cpp`, `.h`, `.hpp`, `.c`, `.cc`, `.rc`, `.rc2`, `.py`,
+`.iss`, and `.rs` files tracked in the working tree; `build/` and generated
+localization files are excluded. "Non-blank" excludes whitespace-only lines.
 
 | Area | Files | Lines | Non-blank |
 |---|---:|---:|---:|
-| Pictus app (`source/Pictus`) | 174 | 11,981 | 9,830 |
-| illa imaging library (`source/deps/illa`) | 175 | 10,646 | 8,751 |
-| Rust crate (`rust/pictus_core`) | 1 | 1,099 | 1,010 |
-| orz foundation library (`source/deps/orz`) | 62 | 3,415 | 2,754 |
+| Pictus app (`source/Pictus`) | 176 | 12,248 | 10,069 |
+| illa imaging library (`source/deps/illa`) | 175 | 10,347 | 8,496 |
+| Rust crate (`rust/pictus_core`) | 7 | 2,536 | 2,330 |
+| orz foundation library (`source/deps/orz`) | 63 | 3,361 | 2,720 |
 | Metadata library (`source/deps/Metadata`) | 15 | 918 | 788 |
 | PictThumbs provider (`source/PictThumbs`) | 18 | 953 | 793 |
-| Tests and tools | 61 | 3,911 | 3,260 |
-| **Project subtotal (excl. vendored)** | **506** | **32,923** | **27,186** |
+| Tests and tools | 61 | 3,926 | 3,274 |
+| **Project subtotal (excl. vendored)** | **515** | **34,289** | **28,470** |
 | UnitTest++ (vendored) | 64 | 4,839 | 3,831 |
 | 3rdparty configs/scripts (vendored) | 15 | 4,172 | 3,419 |
-| **All source-like files** | **585** | **41,934** | **34,436** |
+| **All source-like files** | **599** | **47,213** | **38,984** |
 
 Production application/library/provider code alone (excluding tests/tools and
-vendored files): **445 files, 29,012 lines (23,926 non-blank)**.
-CMake build files add another 14 files / ~390 lines.
+vendored files): **454 files, 30,363 lines (25,196 non-blank)**.
+CMake build files and installer scripts are not included in the table.

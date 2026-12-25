@@ -116,6 +116,9 @@
     <ClCompile Include="filterstring.cpp">
       <Filter>Viewer</Filter>
     </ClCompile>
+    <ClCompile Include="fileassociations.cpp">
+      <Filter>Viewer</Filter>
+    </ClCompile>
     <ClCompile Include="getevent.cpp">
       <Filter>Viewer</Filter>
     </ClCompile>
@@ -596,6 +599,9 @@
       <Filter>Viewer</Filter>
     </ClInclude>
     <ClInclude Include="filemanager.h">
+      <Filter>Viewer</Filter>
+    </ClInclude>
+    <ClInclude Include="fileassociations.h">
       <Filter>Viewer</Filter>
     </ClInclude>
     <ClInclude Include="config_path.h">

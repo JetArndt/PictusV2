@@ -1,6 +1,8 @@
 #include "palette.h"
 #include "color.h"
+#include "rust_illa.h"
 #include "orz/exception.h"
+#include <cstring>
 
 namespace Img
 {
@@ -37,30 +39,15 @@ namespace Img
 	Palette Grayscale(int minEntry, int maxEntry)
 	{
 		Palette pal;
-
-		int entryBoundary = abs(maxEntry - minEntry);
-
-		if (minEntry < maxEntry) {
-			for (int i = 0; i <= entryBoundary; i++) {
-				uint8_t intensity = static_cast<uint8_t>(i * 255 / entryBoundary);
-				pal.Color(i + minEntry, Img::Color(0xff, intensity, intensity, intensity));
-			}
-		}
-		else {
-			for (int i = 0; i <= entryBoundary; i++) {
-				uint8_t intensity = static_cast<uint8_t>(255 - i * 255 / entryBoundary);
-				pal.Color(i + maxEntry, Img::Color(0xff, intensity, intensity, intensity));
-			}
-		}
+		PictusColorI32 colors[256];
+		pictus_grayscale_palette(minEntry, maxEntry, colors);
+		std::memcpy(pal.DataMutable(), colors, sizeof(colors));
 		return pal;
 	}
 
 	bool operator==(const Palette& lhs, const Palette& rhs) {
-		for (int i = 0; i < 256; ++i) {
-			if (lhs.Color(i) != rhs.Color(i)) {
-				return false;
-			}
-		}
-		return true;
+		return pictus_palette_equal(
+			reinterpret_cast<const PictusColorI32*>(lhs.Data()),
+			reinterpret_cast<const PictusColorI32*>(rhs.Data())) != 0;
 	}
 }

@@ -8,6 +8,7 @@
 #include "ipc_client.h"
 #include "ipc_server.h"
 #include "theme.h"
+#include "fileassociations.h"
 #include <cstdio>
 #include <exception>
 #include <memory>
@@ -50,12 +51,23 @@ public:
 				params.pop_back();
 			}
 
+			if (handle_cli(params)) {
+				return true;
+			}
 			return start_app(params) == EXIT_SUCCESS;
 		}
 		else
 		{
 			return start_app("") == EXIT_SUCCESS;
 		}
+	}
+
+	int OnRun() override
+	{
+		if (m_cliHandled) {
+			return m_cliExitCode;
+		}
+		return wxApp::OnRun();
 	}
 
 	MyApp():
@@ -69,6 +81,28 @@ private:
 	Img::CodecFactoryStore cfs;
 	wxSingleInstanceChecker m_singleMutex;
 	std::unique_ptr<IPC::OpenFileServer> m_server;
+	bool m_cliHandled = false;
+	int m_cliExitCode = EXIT_SUCCESS;
+
+	bool handle_cli(const std::string& params) {
+		if (params == "--register-defaults") {
+			m_cliHandled = true;
+			m_cliExitCode = App::RegisterPictusV2AsPhotoApp() ? EXIT_SUCCESS : EXIT_FAILURE;
+			return true;
+		}
+		if (params == "--unregister-defaults") {
+			m_cliHandled = true;
+			App::UnregisterPictusV2AsPhotoApp();
+			m_cliExitCode = EXIT_SUCCESS;
+			return true;
+		}
+		if (params == "--open-default-settings") {
+			m_cliHandled = true;
+			m_cliExitCode = App::OpenDefaultAppsSettings() ? EXIT_SUCCESS : EXIT_FAILURE;
+			return true;
+		}
+		return false;
+	}
 
 	int start_app(std::string params) {
 		if (params == "--cleanup") {

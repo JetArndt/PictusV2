@@ -16,6 +16,9 @@ Linux and macOS builds while keeping Windows as the reference platform.
 - Flatpak manifest: `packaging/flatpak/io.github.jetarndt.PictusV2.yml`
   (GNOME 50 runtime, bundled EGL-enabled GLEW, GLU, wxWidgets 3.2.8, Boost
   headers, and the Pictus V2 Rust/C++ build).
+- The expanded Rust core (Lanczos3, color/palette, geometry, bitstream, and
+  matrix helpers) was rebuilt into both Linux packages; `illaTest` passes
+  71/71 and the app still renders correctly under Xvfb.
 - Linux fallbacks currently implemented: theme colors without Win32 DWM,
   solid window background (see-through falls back to solid), native file ops,
   desktop launcher/icon, and default application opening for the file manager.
@@ -39,13 +42,13 @@ Linux and macOS builds while keeping Windows as the reference platform.
 
 | Component | Current state | Work needed |
 |---|---|---|
-| `rust/pictus_core` | `no_std`, C ABI, no OS dependencies | Add cross-target builds and fuzzing tests |
+| `rust/pictus_core` | `no_std`, C ABI, no OS dependencies; pixel filters, Lanczos3, color/palette, geometry, bitstream, matrix math | Add cross-target builds and fuzzing tests |
 | `source/deps/illa` | Mostly portable C++17 imaging code | Audit path/encoding uses, compile with sanitizers, add Linux/macOS codec tests |
 | `source/deps/orz` | Has Windows and partial Linux folders; macOS missing | Finish Linux folder monitoring and file ops; add macOS implementations |
 | `source/Pictus` | wxWidgets UI with several Win32 files | Split platform-specific code behind CMake guards and add POSIX/macOS equivalents |
 | `source/PictThumbs` | Windows COM shell thumbnail provider | Keep Windows-only; add Linux/macOS thumbnail integrations separately |
 | `source/deps/Metadata` | Portable C++ | Build and test on Linux/macOS |
-| Packaging/CI | Windows static exe and installer script | Add GitHub Actions matrix, Linux packages, and macOS app bundle |
+| Packaging/CI | Windows static exe, Inno Setup installer, Linux `.deb` and Flatpak | Add GitHub Actions matrix and macOS app bundle |
 
 ### Known platform-specific areas
 
@@ -104,8 +107,9 @@ Linux and macOS builds while keeping Windows as the reference platform.
    malformed BMP RLE, WebP demux failures, TIFF conversion, etc.).
 3. Add Rust unit/fuzz targets for the C ABI pixel filters and verify
    `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, and macOS targets.
-4. Audit the remaining C++ filters; consider moving bilinear/rotate paths to
-   Rust as a follow-up once cross-platform builds are green.
+4. Audit the remaining C++ filters; bilinear, fixed rotations, Lanczos3,
+   geometry, color/palette, bitstream conversion, and matrix helpers are
+   already ported to Rust.
 
 ### Phase 3 — Viewer shell for Linux and macOS (4–6 weeks)
 
@@ -134,8 +138,10 @@ Linux and macOS builds while keeping Windows as the reference platform.
    Bundle or declare dependencies explicitly; test on Ubuntu/Fedora.
 2. **macOS**: produce a universal `.app` bundle, code-sign and notarize it,
    package as a `.dmg`, and verify Gatekeeper acceptance.
-3. **Windows**: keep the portable exe in `releases/` and add optional code
-   signing and a zip/installer artifact.
+3. **Windows**: keep the portable exe in `releases/`, ship the Inno Setup
+   installer (`packaging/windows/PictusV2.iss`), and add optional code signing.
+   The installer registers Pictus V2 for photo-app capabilities and can open
+   Windows Default Apps settings.
 4. Update the README with per-platform download buttons and artifacts, and add
    checksums to release notes.
 5. Extend CI to produce and attach release artifacts for all supported targets.
@@ -214,12 +220,32 @@ The Flatpak module builds GLU, EGL-enabled GLEW, wxWidgets 3.2.8 with GTK3
 OpenGL support, Boost headers, and Pictus V2 inside the GNOME SDK, then removes
 development headers and static libraries before export.
 
+## Windows installer and default photo app
+
+Build the installer with Inno Setup 6 or newer:
+
+```powershell
+ISCC.exe packaging\windows\PictusV2.iss
+```
+
+The output is `releases/PictusV2-<version>-Setup.exe`. The installer copies the
+standalone `Pictus V2.exe`, README, and license, creates Start Menu and optional
+desktop shortcuts, runs `Pictus V2.exe --register-defaults` to register the
+current executable under `HKCU\Software\PictusV2\Capabilities` and
+`HKCU\Software\RegisteredApplications`, and calls `--unregister-defaults` on
+uninstall. In the app, **Settings → Interface → Set Pictus V2 as default photo
+viewer...** re-registers the current path and opens Windows Default Apps
+settings. The installer and the silent install/launch/uninstall flow were
+tested on Windows x64, including registry cleanup.
+
 ## Near-term checklist
 
 - [x] Gate Windows-only CMake sources/resources and add cross-platform fallbacks.
 - [x] Build Linux `Pictus` target with wxWidgets/OpenGL and package a `.deb`.
 - [x] Install and smoke-test the `.deb` in a VM.
 - [x] Build a Flatpak manifest and bundle; install and smoke-test the bundle in a VM.
+- [x] Expand the Rust core with Lanczos3, color/palette, geometry, bitstream, and matrix helpers.
+- [x] Build and test the Windows installer and photo-app registration flow.
 - [ ] Implement Linux folder monitoring and POSIX single-instance forwarding.
 - [ ] Add GitHub Actions matrix for Windows/Linux/macOS.
 - [ ] Add macOS `orz` platform layer and `.app` packaging.

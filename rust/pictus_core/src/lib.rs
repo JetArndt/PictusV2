@@ -3,13 +3,20 @@
 use core::panic::PanicInfo;
 use core::ptr;
 
+mod bitstream;
+mod color;
+mod geometry;
+mod lanczos;
+mod matrix;
+mod palette;
+
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
     loop {}
 }
 
 #[inline(always)]
-fn to_argb(a: u32, r: u32, g: u32, b: u32) -> u32 {
+pub(crate) fn to_argb(a: u32, r: u32, g: u32, b: u32) -> u32 {
     ((a & 0xff) << 24) | ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff)
 }
 
@@ -152,19 +159,19 @@ pub unsafe extern "C" fn pictus_gamma(
 }
 
 #[repr(C)]
-struct ColorI32 {
-    a: i32,
-    r: i32,
-    g: i32,
-    b: i32,
+pub struct ColorI32 {
+    pub a: i32,
+    pub r: i32,
+    pub g: i32,
+    pub b: i32,
 }
 
-const FORMAT_ARGB8888: i32 = 1;
-const FORMAT_XRGB8888: i32 = 2;
-const FORMAT_ARGB1555: i32 = 3;
-const FORMAT_XRGB1555: i32 = 4;
-const FORMAT_RGB565: i32 = 5;
-const FORMAT_INDEX8: i32 = 6;
+pub(crate) const FORMAT_ARGB8888: i32 = 1;
+pub(crate) const FORMAT_XRGB8888: i32 = 2;
+pub(crate) const FORMAT_ARGB1555: i32 = 3;
+pub(crate) const FORMAT_XRGB1555: i32 = 4;
+pub(crate) const FORMAT_RGB565: i32 = 5;
+pub(crate) const FORMAT_INDEX8: i32 = 6;
 
 #[inline(always)]
 fn channel5_to_8(value: u32) -> u32 {
@@ -177,7 +184,7 @@ fn channel6_to_8(value: u32) -> u32 {
 }
 
 #[inline(always)]
-fn argb1555_to_argb8888(src: u16) -> u32 {
+pub(crate) fn argb1555_to_argb8888(src: u16) -> u32 {
     let value = src as u32;
     let alpha = ((value >> 15) & 1) * 255;
     let red = channel5_to_8((value >> 10) & 0x1f);
@@ -187,7 +194,7 @@ fn argb1555_to_argb8888(src: u16) -> u32 {
 }
 
 #[inline(always)]
-fn xrgb1555_to_argb8888(src: u16) -> u32 {
+pub(crate) fn xrgb1555_to_argb8888(src: u16) -> u32 {
     let value = src as u32;
     let red = channel5_to_8((value >> 10) & 0x1f);
     let green = channel5_to_8((value >> 5) & 0x1f);
@@ -196,7 +203,7 @@ fn xrgb1555_to_argb8888(src: u16) -> u32 {
 }
 
 #[inline(always)]
-fn rgb565_to_argb8888(src: u16) -> u32 {
+pub(crate) fn rgb565_to_argb8888(src: u16) -> u32 {
     let value = src as u32;
     let red = channel5_to_8((value >> 11) & 0x1f);
     let green = channel6_to_8((value >> 5) & 0x3f);

@@ -48,6 +48,8 @@ $RECYCLE.BIN/
 
 # Compiler gunk
 build/
+build-*/
+rust/pictus_core/target/
 *.sdf
 *.opensdf
 *.opendb
@@ -86,3 +88,4 @@ Icon
 *.zip
 *.exe
 !/releases/Pictus V2.exe
+!/releases/PictusV2-*-Setup.exe
